@@ -17,9 +17,9 @@ Short red flags when reviewing GSSoC and community PRs. Automated checks catch s
 
 ## Code quality (slop patterns)
 
-- [ ] **No duplicate helpers** — check `src/utils/` before adding date/status/format logic ([#24](https://github.com/Venkat-Kolasani/FutureStack/issues/24) pattern)
+- [ ] **No duplicate helpers** — check `src/utils/` before adding date/status/format logic
 - [ ] **Reuses existing components** — cards, modals, empty states match Dashboard / list pages
-- [ ] **No render-phase side effects** — `useEffect` / `useLayoutEffect` for fetch and auth wiring, not bare calls in component body ([#16](https://github.com/Venkat-Kolasani/FutureStack/issues/16))
+- [ ] **No render-phase side effects** — `useEffect` / `useLayoutEffect` for fetch and auth wiring, not bare calls in component body
 - [ ] **No drive-by refactors** — diff stays within issue scope
 - [ ] **No debug `console.log`** in routes (warned in CI for new lines)
 

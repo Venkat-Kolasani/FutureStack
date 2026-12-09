@@ -271,6 +271,10 @@ async function main() {
       fail(`dashboard should be noindex or auth-redirected, got ${dashboard.status}`);
     }
 
+    for (const [name, page] of Object.entries({ landing, about, privacy, placements, llms, llmsFull })) {
+      if (/kolasani|github\.com/i.test(page.body)) fail(`${name} should not reveal the owner or source repository`);
+    }
+
     const legacy = await fetchUrl('/about.html', { redirect: 'manual' });
     if (legacy.status !== 308 && legacy.status !== 307 && legacy.status !== 301) {
       fail(`about.html should redirect, got ${legacy.status}`);

@@ -69,8 +69,8 @@ test('getAtsAnalysisErrorMessage maps known analysis failures', () => {
 });
 
 test('analyzeText differentiates SWE and ML resume versions', () => {
-  const base = (skills, exp, projects) => `Venkat Kolasani
-venkat@email.com | +1 555 0100 | linkedin.com/in/venkat | github.com/venkat
+  const base = (skills, exp, projects) => `Asha Rao
+asha@email.com | +1 555 0100 | linkedin.com/in/asha | github.com/asha
 
 Education
 Bachelor of Science in Computer Science, University of Example, 2024
@@ -105,7 +105,7 @@ ${projects}`;
 });
 
 test('analyzeText differentiates flattened PDF-style resume versions', () => {
-  const flat = (skills) => `Venkat Kolasani venkat@email.com +1 555 0100 linkedin.com/in/venkat github.com/venkat
+  const flat = (skills) => `Asha Rao asha@email.com +1 555 0100 linkedin.com/in/asha github.com/asha
 Education Bachelor of Science Computer Science 2024
 Skills ${skills}
 Experience Built systems improved metrics by 40% deployed services

@@ -227,4 +227,4 @@ Full checklist: [`TESTING.md`](TESTING.md).
 
 ## External wiki
 
-[Devin Wiki](https://app.devin.ai/wiki/Venkat-Kolasani/FutureStack) — maintained runbook with deployment notes and architecture decisions. Use local `docs/` for offline and version-controlled detail.
+Devin Wiki — maintained runbook with deployment notes and architecture decisions. Use local `docs/` for offline and version-controlled detail.

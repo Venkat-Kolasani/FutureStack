@@ -29,7 +29,7 @@ Maintainers assign **one contributor per issue**. Assignment usually comes with 
 ## Development setup
 
 ```bash
-git clone https://github.com/Venkat-Kolasani/FutureStack.git
+git clone <repository-url>
 cd FutureStack
 npm install
 cd backend && npm install && cd ..
@@ -100,4 +100,4 @@ Be respectful in issues and PRs. Maintainers may unassign or close work that ign
 
 ## Questions?
 
-Open a comment on the relevant issue and tag `@Venkat-Kolasani`. For architecture questions, check [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) first.
+Open a comment on the relevant issue. For architecture questions, check [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) first.

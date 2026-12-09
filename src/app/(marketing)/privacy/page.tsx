@@ -74,11 +74,6 @@ export default function PrivacyPage() {
       <p>
         Product analytics may be collected to improve reliability and features. Do not put secrets into free-text fields.
       </p>
-      <h2>Contact</h2>
-      <p>
-        For privacy questions or data requests, open an issue on{' '}
-        <a href="https://github.com/Venkat-Kolasani/FutureStack/issues">GitHub Issues</a>.
-      </p>
       <p className="disclaimer">
         Note: FutureTracker is not affiliated with the company at futuretracker.com.
         Last updated: 30 July 2026.

@@ -14,4 +14,10 @@ describe('Footer', () => {
     expect(screen.getByRole('link', { name: 'Features' })).toHaveAttribute('href', '#features');
     expect(screen.getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '#faq');
   });
+
+  it('does not link the source repository', () => {
+    render(<Footer />);
+
+    expect(screen.queryByRole('link', { name: 'GitHub' })).not.toBeInTheDocument();
+  });
 });
