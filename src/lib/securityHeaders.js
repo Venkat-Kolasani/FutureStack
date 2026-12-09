@@ -25,12 +25,17 @@ function posthogAssetsOrigin(apiOrigin) {
   return match ? `https://${match[1]}-assets.i.posthog.com` : null;
 }
 
+// Same fallback as getDefaultApiUrl in src/config/apiUrl.ts, which next.config.mjs cannot import.
+function defaultApiUrl(nodeEnv) {
+  return nodeEnv === 'production' ? 'https://futurestack-aeyn.onrender.com/api/v1' : 'http://localhost:3001/api/v1';
+}
+
 const sources = (...items) => [...new Set(items.filter(Boolean))].join(' ');
 
 function buildContentSecurityPolicy(env = process.env) {
   const dev = env.NODE_ENV !== 'production';
   const clerk = clerkFrontendApiOrigin(env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
-  const api = toOrigin(env.NEXT_PUBLIC_API_URL);
+  const api = toOrigin(env.NEXT_PUBLIC_API_URL || defaultApiUrl(env.NODE_ENV));
   const supabase = toOrigin(env.NEXT_PUBLIC_SUPABASE_URL);
   const posthog = toOrigin(env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com');
   const posthogAssets = posthogAssetsOrigin(posthog);
@@ -76,4 +81,4 @@ function buildSecurityHeaders(env = process.env) {
   ];
 }
 
-module.exports = { buildContentSecurityPolicy, buildSecurityHeaders, clerkFrontendApiOrigin };
+module.exports = { buildContentSecurityPolicy, buildSecurityHeaders, clerkFrontendApiOrigin, defaultApiUrl };

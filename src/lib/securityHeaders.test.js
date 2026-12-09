@@ -1,4 +1,5 @@
-const { buildContentSecurityPolicy, buildSecurityHeaders, clerkFrontendApiOrigin } = require('./securityHeaders');
+const { buildContentSecurityPolicy, buildSecurityHeaders, clerkFrontendApiOrigin, defaultApiUrl } = require('./securityHeaders');
+const { getDefaultApiUrl } = require('../config/apiUrl');
 
 const clerkKey = `pk_live_${Buffer.from('clerk.futuretracker.online$').toString('base64')}`;
 const productionEnv = {
@@ -43,9 +44,16 @@ describe('security headers', () => {
     const csp = buildContentSecurityPolicy({ NODE_ENV: 'production' });
 
     expect(directive(csp, 'connect-src')).toBe(
-      "connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://challenges.cloudflare.com"
+      "connect-src 'self' https://futurestack-aeyn.onrender.com https://us.i.posthog.com https://us-assets.i.posthog.com https://challenges.cloudflare.com"
     );
     expect(directive(csp, 'frame-src')).toBe('frame-src https://challenges.cloudflare.com');
+  });
+
+  it('allows the same default API the browser client falls back to', () => {
+    for (const nodeEnv of ['production', 'development', 'test']) {
+      expect(defaultApiUrl(nodeEnv)).toBe(getDefaultApiUrl(nodeEnv));
+    }
+    expect(directive(buildContentSecurityPolicy({ NODE_ENV: 'development' }), 'connect-src')).toContain('http://localhost:3001');
   });
 
   it('blocks framing and MIME sniffing', () => {
