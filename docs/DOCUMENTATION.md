@@ -476,6 +476,8 @@ This stays within Resend's free transactional plan as of July 16, 2026: 3,000 em
 
 Share links deliberately expose a **snapshot**, not live data or a recipient's access to the owner account. The server generates a 32-byte base64url token, stores a SHA-256 hash for lookup, and optionally stores an AES-256-GCM-encrypted copy so the owner can copy an active link again. Optional passcodes are hashed with PBKDF2 and verified with timing-safe comparison. The owner can control which fields appear, expire a link, or revoke it.
 
+Each link also counts wrong passcodes: 10 wrong guesses lock it for an hour (`record_share_passcode_failure` in `supabase/migrations/20261210000000_share_link_passcode_lockout.sql`), so a 4-digit passcode cannot be guessed by spreading attempts across many IPs. A correct passcode resets the count. Rollout: apply that migration in Supabase; until it is applied the API logs a warning and relies on the per-IP limit alone. The same migration revokes public `EXECUTE` on both share RPCs so only the API's service role can call them.
+
 The public endpoint returns only the snapshot after token/passcode checks. This reduces the risk that a public page becomes an alternate route into the private dashboard.
 
 ## 8. Security posture
