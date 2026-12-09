@@ -66,10 +66,10 @@ export default function PlacementsPage() {
           </dl>
           <h3 className={styles.offerTierTitle}>Offers by tier</h3>
           <ul className={styles.offerTierGrid} aria-label="Offers by tier">
-            {tierCounts.map((band) => <li key={band.key} className={band.key === 'crossBand' || band.key === 'undisclosed' ? styles.offerTierMuted : undefined}><span>{band.label}</span><strong>{band.selections}</strong><small>{band.range}</small></li>)}
+            {tierCounts.map((band) => <li key={band.key} className={band.key === 'undisclosed' ? styles.offerTierMuted : undefined}><span>{band.label}</span><strong>{band.selections}</strong><small>{band.range}</small></li>)}
             <li className={styles.offerTierMass}><span>Mass hiring</span><strong>{PLACEMENT_SUMMARY.massHiringSelections}</strong><small>TCS only; HCL excluded</small></li>
           </ul>
-          <p className={styles.countFoot}>All seven add up to {PLACEMENT_SUMMARY.selections}. Tiers follow SRM AP’s published thresholds; offers with a range that spans two tiers are kept separate rather than guessed.</p>
+          <p className={styles.countFoot}>All six add up to {PLACEMENT_SUMMARY.selections}. Tiers follow SRM AP’s published thresholds; a salary range is placed in the tier of its average, so 8–13 LPA counts as Super Dream.</p>
           <p className={styles.countFoot}>These are reported selections, including internships—not unique placed students. HCL’s {PLACEMENT_SUMMARY.provisionalSelections} provisional selections are separate and excluded from every total.</p>
         </section>
 

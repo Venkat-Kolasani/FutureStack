@@ -4,8 +4,8 @@ import { PLACEMENT_COMPANIES } from './placements';
 test.each([
   [4.99, 4.99, 'regular'], [5, 5, 'dream'], [9.99, 9.99, 'dream'],
   [10, 10, 'superDream'], [19.99, 19.99, 'superDream'], [20, 20, 'marquee'],
-  [42, 48, 'marquee'], [15, 20, 'crossBand'], [8, 12, 'crossBand'],
-])('classifies the full %s–%s LPA range without guessing across boundaries', (minLpa, maxLpa, expected) => {
+  [42, 48, 'marquee'], [15, 20, 'superDream'], [8, 12, 'superDream'], [7, 10, 'dream'], [4.5, 6, 'dream'],
+])('classifies the %s–%s LPA range by its average', (minLpa, maxLpa, expected) => {
   expect(packageBand({ label: 'source range', count: 1, minLpa, maxLpa })).toBe(expected);
 });
 
@@ -32,9 +32,9 @@ test.each([false, true])('reconciles all breakdowns with the selected total (inc
 test('separates company tiers from individual package tiers and keeps TCS in mass hiring', () => {
   const without = placementAnalytics(false);
   const withTcs = placementAnalytics(true);
-  expect(without.companyBands.map((band) => band.companies)).toEqual([8, 20, 20, 2, 8, 9]);
-  expect(without.bands.map((band) => band.selections)).toEqual([17, 47, 95, 12, 13, 30]);
-  expect(withTcs.bands.map((band) => band.selections)).toEqual([17, 47, 276, 57, 13, 30]);
+  expect(without.companyBands.map((band) => band.companies)).toEqual([8, 24, 24, 2, 9]);
+  expect(without.bands.map((band) => band.selections)).toEqual([17, 53, 102, 12, 30]);
+  expect(withTcs.bands.map((band) => band.selections)).toEqual([17, 53, 283, 57, 30]);
   expect(withTcs.massCompanies).toBe(1);
   expect(without.topRecruiters[0]).toEqual({ name: 'Infosys', selections: 45 });
   expect(withTcs.topRecruiters[0]).toEqual({ name: 'TCS', selections: 226 });

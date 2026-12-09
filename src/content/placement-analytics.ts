@@ -7,7 +7,6 @@ export const PACKAGE_BANDS = [
   { key: 'superDream', label: 'Super Dream', range: '₹10 to below ₹20 LPA' },
   { key: 'dream', label: 'Dream', range: '₹5 to below ₹10 LPA' },
   { key: 'regular', label: 'Regular / other', range: 'Below ₹5 LPA' },
-  { key: 'crossBand', label: 'Ranges crossing tiers', range: 'Cannot assign one tier' },
   { key: 'undisclosed', label: 'Annual CTC undisclosed', range: 'Includes stipends and internships' },
 ] as const;
 
@@ -16,7 +15,7 @@ export type PackageBand = typeof PACKAGE_BANDS[number]['key'];
 export function packageBand(offer: PlacementOffer): PackageBand {
   if (offer.minLpa === undefined || offer.maxLpa === undefined) return 'undisclosed';
   const tier = (lpa: number): PackageBand => lpa >= 20 ? 'marquee' : lpa >= 10 ? 'superDream' : lpa >= 5 ? 'dream' : 'regular';
-  return tier(offer.minLpa) === tier(offer.maxLpa) ? tier(offer.minLpa) : 'crossBand';
+  return tier((offer.minLpa + offer.maxLpa) / 2);
 }
 
 export function companyBand(company: PlacementCompany): PackageBand {

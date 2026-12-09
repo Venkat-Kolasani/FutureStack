@@ -11,9 +11,9 @@ test('starts outside mass hiring and updates all breakdowns when TCS is included
   expect(screen.getByRole('status')).toHaveTextContent('HCL excluded');
   expect(within(ranking).getByText('TCS')).toBeInTheDocument();
   const bands = screen.getByRole('article', { name: 'Selections by package band' });
-  expect(within(bands).getByText('276')).toBeInTheDocument();
+  expect(within(bands).getByText('283')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Excluding mass hiring' }));
-  expect(within(bands).getByText('95')).toBeInTheDocument();
+  expect(within(bands).getByText('102')).toBeInTheDocument();
 });
 
 test('keeps source uncertainty, internship-only and off-campus caveats beside the analysis', () => {

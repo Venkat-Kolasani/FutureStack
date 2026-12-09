@@ -42,7 +42,7 @@ test('shows the approximate number of students sitting for placements without de
 test('lists offers by tier, with mass hiring separate, adding up to the counted total', () => {
   render(<PlacementsPage />);
   const tiers = screen.getByRole('list', { name: 'Offers by tier' });
-  const expected = [['Marquee', '17'], ['Super Dream', '47'], ['Dream', '95'], ['Regular / other', '12'], ['Ranges crossing tiers', '13'], ['Annual CTC undisclosed', '30'], ['Mass hiring', '226']];
+  const expected = [['Marquee', '17'], ['Super Dream', '53'], ['Dream', '102'], ['Regular / other', '12'], ['Annual CTC undisclosed', '30'], ['Mass hiring', '226']];
   const items = within(tiers).getAllByRole('listitem');
   expect(items.map((item) => [item.querySelector('span')!.textContent, item.querySelector('strong')!.textContent])).toEqual(expected);
   expect(expected.reduce((sum, [, count]) => sum + Number(count), 0)).toBe(440);
