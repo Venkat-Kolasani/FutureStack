@@ -59,6 +59,41 @@
 .totalGrid dd { margin: 10px 0 4px; font-size: 44px; line-height: 1.1; letter-spacing: -2px; }
 .totalGrid p, .countFoot { font-size: 11px; color: var(--muted); }
 .countFoot { margin-top: 15px; max-width: 780px; }
+.analytics { padding-top: 65px; scroll-margin-top: 30px; }
+.analyticsControls { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-block: 1px solid var(--line); padding: 15px 0; }
+.analyticsControls strong { font-size: 13px; font-weight: 600; }
+.analyticsControls p { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.analyticsControls .tabs { margin: 0; }
+.analyticsStatus { margin: 16px 0 22px; font-size: 12px; color: var(--muted); }
+.analyticsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.analyticsCard { border: 1px solid var(--line); border-radius: 9px; background: #fffefa; padding: 27px; min-width: 0; }
+.analyticsCard h3, .readerGrid h3 { font-size: 23px; letter-spacing: -.6px; line-height: 1.25; }
+.analyticsCard > p:not(.eyebrow) { font-size: 12px; color: var(--muted); margin-top: 12px; }
+.tierGrid { margin-top: 22px; }
+.tierGrid > div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; align-items: center; }
+.tierGrid dt { font-size: 13px; }
+.tierGrid dt span { display: block; font-size: 10px; color: var(--muted); }
+.tierGrid dd { font-size: 25px; font-weight: 500; }
+.analyticsBars { list-style: none; padding: 0; margin: 23px 0; display: grid; gap: 16px; }
+.analyticsBars li > div:first-child { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 7px; }
+.analyticsBars small { display: block; font-size: 10px; color: var(--muted); }
+.analyticsBars strong { font-size: 15px; font-weight: 600; }
+.chartTrack { height: 8px; background: #edf0e5; border-radius: 3px; overflow: hidden; }
+.chartTrack > span { display: block; height: 100%; background: #557447; border-radius: 3px; }
+.analyticsCard .chartNote { font-size: 10px; line-height: 1.6; }
+.summaryTable { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 11px; text-align: left; }
+.summaryTable th, .summaryTable td { padding: 12px 3px; border-bottom: 1px solid var(--line); }
+.summaryTable th { font-weight: 500; }
+.summaryTable td, .summaryTable thead th:not(:first-child) { text-align: right; }
+.summaryTable tfoot { font-weight: 600; background: #edf0e5; }
+.qualityMetrics { margin: 22px 0; display: grid; gap: 10px; }
+.qualityMetrics > div { display: flex; justify-content: space-between; font-size: 11px; gap: 15px; }
+.qualityMetrics dd { font-weight: 600; }
+.analyticsMethod { font-size: 11px; line-height: 1.8; color: var(--muted); margin-top: 20px; }
+.analyticsMethod a { text-decoration: underline; text-underline-offset: 3px; }
+.readerGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 25px; background: #eaf0d8; padding: 30px; border-radius: 9px; margin-top: 30px; }
+.readerGrid article > p:last-child { font-size: 12px; color: var(--muted); margin-top: 15px; }
+@media (max-width: 760px) { .analyticsGrid, .readerGrid { grid-template-columns: 1fr; } .analyticsControls { align-items: flex-start; flex-direction: column; } .analyticsCard { padding: 22px 18px; } .readerGrid { padding: 25px 20px; } }
 .highlights { padding: 72px 0; }
 .sectionHeading { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 30px; }
 .eyebrow { font-size: 10px; font-weight: 600; letter-spacing: 2px; color: #52674f; margin: 0 0 13px; }
