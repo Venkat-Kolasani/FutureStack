@@ -64,10 +64,10 @@ export default function PlacementsPage() {
             <div><dt>Mass hiring included in totals</dt><dd>{PLACEMENT_SUMMARY.massHiringSelections}</dd><p>TCS only. HCL is not counted.</p></div>
             <div><dt>Including mass hiring</dt><dd>{PLACEMENT_SUMMARY.selections}</dd><p>{PLACEMENT_SUMMARY.selectionsExcludingMassHiring} + {PLACEMENT_SUMMARY.massHiringSelections} reported selections; HCL excluded.</p></div>
           </dl>
-          <h3 className={styles.tierTitle}>Offers by tier</h3>
-          <ul className={styles.tierGrid} aria-label="Offers by tier">
-            {tierCounts.map((band) => <li key={band.key} className={band.key === 'crossBand' || band.key === 'undisclosed' ? styles.tierMuted : undefined}><span>{band.label}</span><strong>{band.selections}</strong><small>{band.range}</small></li>)}
-            <li className={styles.tierMass}><span>Mass hiring</span><strong>{PLACEMENT_SUMMARY.massHiringSelections}</strong><small>TCS only; HCL excluded</small></li>
+          <h3 className={styles.offerTierTitle}>Offers by tier</h3>
+          <ul className={styles.offerTierGrid} aria-label="Offers by tier">
+            {tierCounts.map((band) => <li key={band.key} className={band.key === 'crossBand' || band.key === 'undisclosed' ? styles.offerTierMuted : undefined}><span>{band.label}</span><strong>{band.selections}</strong><small>{band.range}</small></li>)}
+            <li className={styles.offerTierMass}><span>Mass hiring</span><strong>{PLACEMENT_SUMMARY.massHiringSelections}</strong><small>TCS only; HCL excluded</small></li>
           </ul>
           <p className={styles.countFoot}>All seven add up to {PLACEMENT_SUMMARY.selections}. Tiers follow SRM AP’s published thresholds; offers with a range that spans two tiers are kept separate rather than guessed.</p>
           <p className={styles.countFoot}>These are reported selections, including internships—not unique placed students. HCL’s {PLACEMENT_SUMMARY.provisionalSelections} provisional selections are separate and excluded from every total.</p>
