@@ -80,7 +80,7 @@ const webApplicationLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
   name: SITE_NAME,
-  alternateName: ['FutureTracker.online', 'FutureStack'],
+  alternateName: 'FutureTracker.online',
   url: SITE_URL,
   description: SITE_DESCRIPTION,
   applicationCategory: 'ProductivityApplication',
@@ -219,7 +219,7 @@ export default function LandingPage() {
       </div>
 
       <FAQ />
-      <Footer showGithub={false} />
+      <Footer />
     </div>
   );
 }

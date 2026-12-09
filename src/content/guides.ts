@@ -1,4 +1,4 @@
-import { GITHUB_URL, SITE_NAME, SITE_URL } from '@/lib/site';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 export type Guide = {
   slug: string;
@@ -199,5 +199,3 @@ export function guideJsonLd(guide: Guide) {
     },
   ];
 }
-
-export { GITHUB_URL };

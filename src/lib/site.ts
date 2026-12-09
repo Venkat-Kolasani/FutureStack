@@ -7,7 +7,6 @@ export const SITE_DESCRIPTION =
 export const SITE_KEYWORDS =
   'FutureTracker, FutureTracker.online, internship tracker, hackathon tracker, job application tracker, student career tracker, interview round tracker, application kanban';
 export const OG_IMAGE = `${SITE_URL}/og-image.png`;
-export const GITHUB_URL = 'https://github.com/Venkat-Kolasani/FutureStack';
 export const LLMS_ALTERNATE_TYPES: { 'text/plain': { url: string; title: string }[] } = {
   'text/plain': [
     { url: '/llms.txt', title: 'llms.txt' },

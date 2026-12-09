@@ -58,7 +58,7 @@ The browser uses `src/services/api.ts` for application data. Direct Supabase CRU
 ### Install and run
 
 ```bash
-git clone https://github.com/Venkat-Kolasani/FutureStack.git
+git clone <repository-url>
 cd FutureStack
 npm install
 (cd backend && npm install)

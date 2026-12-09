@@ -47,12 +47,6 @@ export default function AboutPage() {
         <li>Export PDF reports or share a read-only snapshot with a mentor</li>
         <li>Save listings from the browser with the Chrome extension</li>
       </ul>
-      <h2>Open source</h2>
-      <p>
-        The product is built in the open as{' '}
-        <a href="https://github.com/Venkat-Kolasani/FutureStack">FutureStack on GitHub</a>.
-        Feature ideas, bugs, and questions can go to GitHub Issues.
-      </p>
       <h2>A note on the name</h2>
       <p className="disclaimer">
         There is a separate sustainability company at futuretracker.com. This product is
