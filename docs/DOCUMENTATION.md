@@ -485,7 +485,8 @@ The public endpoint returns only the snapshot after token/passcode checks. This 
 - Clerk RS256 JWT verification occurs locally when `CLERK_JWT_PUBLIC_KEY` is configured; the API does not need a remote key fetch per request.
 - Protected route handlers use the verified internal user ID, never a user ID supplied by the browser.
 - Joi schemas validate request data at API boundaries.
-- Helmet sets protective HTTP headers and CSP.
+- Helmet sets protective HTTP headers and CSP on the API.
+- The Next.js site sends its own Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, a referrer policy and a permissions policy from `src/lib/securityHeaders.js`. The CSP allows scripts and connections only to the site itself, the configured API, Supabase, PostHog, the Clerk frontend API (read from the publishable key), Cloudflare Turnstile and Vercel analytics, and blocks framing. It keeps `'unsafe-inline'` for scripts because nonces would force every static page to render dynamically.
 - CORS uses explicit origins from configuration.
 - JSON bodies are limited to 1 MB and sanitized.
 - General, write, public-share, and AI-specific rate limits exist.
