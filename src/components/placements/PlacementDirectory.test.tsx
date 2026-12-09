@@ -40,3 +40,13 @@ test('sorts by annual CTC or total selections while preserving undisclosed outco
   expect(within(autodeskRow).getByText('₹55,000/month · CTC unconfirmed')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Amazon.*company website/ })).toHaveAttribute('href', 'https://www.amazon.jobs/');
 });
+
+test('keeps the package table keyboard-focusable even when the filtered company has no link', () => {
+  render(<PlacementDirectory />);
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Oogway Labs' } });
+  const tableRegion = screen.getByRole('region', { name: 'Company packages and selections' });
+  expect(within(tableRegion).queryByRole('link')).not.toBeInTheDocument();
+  expect(tableRegion).toHaveAttribute('tabindex', '0');
+  tableRegion.focus();
+  expect(tableRegion).toHaveFocus();
+});

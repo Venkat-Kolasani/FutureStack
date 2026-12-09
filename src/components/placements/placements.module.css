@@ -1,7 +1,7 @@
 .page { --ink: #162923; --muted: #59665e; --line: #d8dfd5; --paper: #f6f6ef; --green: #d7ef8b; color: var(--ink); background: var(--paper); font-family: var(--font-ibm-plex), sans-serif; line-height: 1.55; }
 .page * { box-sizing: border-box; }
 .page a { text-decoration: none; }
-.page :is(a, button, input, select):focus-visible { outline: 3px solid #3d7250; outline-offset: 5px; }
+.page :is(a, button, input, select, [tabindex]):focus-visible { outline: 3px solid #3d7250; outline-offset: 5px; }
 .page :is(section, aside)[id] { scroll-margin-top: 100px; }
 .page svg { flex-shrink: 0; }
 .header { border-bottom: 1px solid var(--line); background: var(--paper); }

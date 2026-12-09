@@ -48,7 +48,7 @@ export default function PlacementDirectory() {
     <div className={styles.resultsMeta}><p role="status">Showing {companies.length} of {PLACEMENT_COMPANIES.length} companies</p>
       {(query || group !== 'All companies' || sort !== 'source') && <button type="button" onClick={reset}>Reset filters <FiX aria-hidden="true" /></button>}
     </div>
-    <div className={styles.tableWrap}>
+    <div className={styles.tableWrap} role="region" aria-label="Company packages and selections" tabIndex={0}>
       <table className={styles.table}>
         <caption className={styles.srOnly}>SRM AP 2027 community-reported company selections and compensation. Counts may overlap across companies.</caption>
         <thead><tr><th scope="col">Company</th><th scope="col">Reported package / selections</th><th scope="col">Total selections</th></tr></thead>
