@@ -7,9 +7,9 @@ test('shows selection totals with and without mass hiring, excluding provisional
   expect(within(snapshot).getByText(/^440/)).toBeInTheDocument();
   expect(within(snapshot).getByText(/Excludes HCL/)).toBeInTheDocument();
   const breakdown = screen.getByRole('region', { name: 'With and without mass hiring' });
-  expect(within(breakdown).getByText('214')).toBeInTheDocument();
-  expect(within(breakdown).getByText('226')).toBeInTheDocument();
-  expect(within(breakdown).getByText('440')).toBeInTheDocument();
+  expect(within(breakdown).getByText('214', { selector: 'dd' })).toBeInTheDocument();
+  expect(within(breakdown).getByText('226', { selector: 'dd' })).toBeInTheDocument();
+  expect(within(breakdown).getByText('440', { selector: 'dd' })).toBeInTheDocument();
   const hcl = screen.getByRole('complementary', { name: 'HCL Technologies provisional count' });
   expect(within(hcl).getByText(/^241/)).toBeInTheDocument();
   expect(within(hcl).getByText('NOT FINAL · EXCLUDED FROM TOTALS')).toBeInTheDocument();
@@ -29,4 +29,21 @@ test('uses the placement tracker identity and states internship-only and off-cam
   expect(screen.getByRole('heading', { level: 1, name: /SRM AP.*Placement Tracker/ })).toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: /SRM AP Placement Tracker.*by FutureTracker/ })).toHaveLength(2);
   expect(screen.getByText(/not exclusively confirmed full-time, on-campus placements/)).toBeInTheDocument();
+});
+
+test('shows the approximate number of students sitting for placements without deriving a rate', () => {
+  render(<PlacementsPage />);
+  expect(screen.getByText('04 / THE BATCH')).toBeInTheDocument();
+  expect(screen.getByText(/~1,200/)).toBeInTheDocument();
+  expect(screen.getByText(/Approximate number sitting for placements/)).toBeInTheDocument();
+  expect(screen.queryByText(/placement rate of/i)).not.toBeInTheDocument();
+});
+
+test('lists offers by tier, with mass hiring separate, adding up to the counted total', () => {
+  render(<PlacementsPage />);
+  const tiers = screen.getByRole('list', { name: 'Offers by tier' });
+  const expected = [['Marquee', '17'], ['Super Dream', '47'], ['Dream', '95'], ['Regular / other', '12'], ['Ranges crossing tiers', '13'], ['Annual CTC undisclosed', '30'], ['Mass hiring', '226']];
+  const items = within(tiers).getAllByRole('listitem');
+  expect(items.map((item) => [item.querySelector('span')!.textContent, item.querySelector('strong')!.textContent])).toEqual(expected);
+  expect(expected.reduce((sum, [, count]) => sum + Number(count), 0)).toBe(440);
 });

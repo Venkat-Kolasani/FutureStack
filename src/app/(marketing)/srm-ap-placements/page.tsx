@@ -7,10 +7,11 @@ import PlacementDirectory from '@/components/placements/PlacementDirectory';
 import PlacementAnalytics from '@/components/placements/PlacementAnalytics';
 import PlacementCta from '@/components/placements/PlacementCta';
 import PlacementShare from '@/components/placements/PlacementShare';
-import { COMMUNITY_URL, PLACEMENT_COMPANIES, PLACEMENT_PATH, PLACEMENT_SUMMARY, SNAPSHOT_PUBLISHED, selectionCount } from '@/content/placements';
+import { APPROX_STUDENTS_IN_PLACEMENTS, COMMUNITY_URL, PLACEMENT_COMPANIES, PLACEMENT_PATH, PLACEMENT_SUMMARY, SNAPSHOT_PUBLISHED, selectionCount } from '@/content/placements';
 import { indexMetadata } from '@/lib/seo';
 import { SITE_URL } from '@/lib/site';
 import styles from '@/components/placements/placements.module.css';
+import { placementAnalytics } from '@/content/placement-analytics';
 
 const title = 'SRM AP Placement Tracker 2027';
 const description = 'Explore SRM AP 2027 community-reported companies, packages, and selections, including internships and possible off-campus opportunities. By FutureTracker.';
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
   twitter: { ...baseMetadata.twitter, images: [`${PLACEMENT_PATH}/share-image`] },
 };
 
+const tierCounts = placementAnalytics(false).bands;
 const highlights = ['Amazon', 'PayPal', 'Autodesk', 'Visa'].map((name) => PLACEMENT_COMPANIES.find((company) => company.name === name)!);
 const massCompanies = PLACEMENT_COMPANIES.filter((company) => company.group === 'Mass recruitment' && !company.provisional);
 const provisionalCompanies = PLACEMENT_COMPANIES.filter((company) => company.provisional);
@@ -51,6 +53,7 @@ export default function PlacementsPage() {
           <div><span className={styles.statIndex}>01 / THE OPPORTUNITIES</span><strong>{PLACEMENT_SUMMARY.companies}<span> companies</span></strong><p>Named in the snapshot, including provisional HCL</p></div>
           <div><span className={styles.statIndex}>02 / THE SELECTIONS</span><strong>{PLACEMENT_SUMMARY.selections}<span> reported</span></strong><p>Excludes HCL. Includes internships; not unique students.</p></div>
           <div><span className={styles.statIndex}>03 / THE UPPER RANGE</span><strong>₹{PLACEMENT_SUMMARY.highestLpa}<span> LPA</span></strong><p>Top end of Amazon’s reported 42–48 LPA</p></div>
+          <div><span className={styles.statIndex}>04 / THE BATCH</span><strong>~{APPROX_STUDENTS_IN_PLACEMENTS.toLocaleString('en-IN')}<span> students</span></strong><p>Approximate number sitting for placements. One student can hold several selections, so this is not a placement rate.</p></div>
         </section>
         <aside className={styles.sourceNotice}><span className={styles.noticeMark}>i</span><p>A community snapshot, not an official placement report. Figures are supplied from a community list attributed to <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">r/SRMUAP <FiArrowUpRight aria-hidden="true" /></a> and have not been independently verified. These may include internship-only selections and off-campus opportunities, not exclusively confirmed full-time, on-campus placements. Selections may overlap; PPOs and final CTC can remain uncertain. <a href="#about-data">Read the data notes ↓</a></p></aside>
 
@@ -61,6 +64,12 @@ export default function PlacementsPage() {
             <div><dt>Mass hiring included in totals</dt><dd>{PLACEMENT_SUMMARY.massHiringSelections}</dd><p>TCS only. HCL is not counted.</p></div>
             <div><dt>Including mass hiring</dt><dd>{PLACEMENT_SUMMARY.selections}</dd><p>{PLACEMENT_SUMMARY.selectionsExcludingMassHiring} + {PLACEMENT_SUMMARY.massHiringSelections} reported selections; HCL excluded.</p></div>
           </dl>
+          <h3 className={styles.tierTitle}>Offers by tier</h3>
+          <ul className={styles.tierGrid} aria-label="Offers by tier">
+            {tierCounts.map((band) => <li key={band.key} className={band.key === 'crossBand' || band.key === 'undisclosed' ? styles.tierMuted : undefined}><span>{band.label}</span><strong>{band.selections}</strong><small>{band.range}</small></li>)}
+            <li className={styles.tierMass}><span>Mass hiring</span><strong>{PLACEMENT_SUMMARY.massHiringSelections}</strong><small>TCS only; HCL excluded</small></li>
+          </ul>
+          <p className={styles.countFoot}>All seven add up to {PLACEMENT_SUMMARY.selections}. Tiers follow SRM AP’s published thresholds; offers with a range that spans two tiers are kept separate rather than guessed.</p>
           <p className={styles.countFoot}>These are reported selections, including internships—not unique placed students. HCL’s {PLACEMENT_SUMMARY.provisionalSelections} provisional selections are separate and excluded from every total.</p>
         </section>
 

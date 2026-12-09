@@ -17,6 +17,7 @@ export type PlacementCompany = {
 
 export const PLACEMENT_PATH = '/srm-ap-placements';
 export const SNAPSHOT_PUBLISHED = '2026-12-09';
+export const APPROX_STUDENTS_IN_PLACEMENTS = 1200;
 export const COMMUNITY_URL = 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H';
 
 const annual = (label: string, count: number, minLpa: number, maxLpa = minLpa): PlacementOffer => ({
