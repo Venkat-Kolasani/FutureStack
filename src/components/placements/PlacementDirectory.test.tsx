@@ -31,7 +31,7 @@ test('sorts by annual CTC or total selections while preserving undisclosed outco
   render(<PlacementDirectory />);
   const sort = screen.getByRole('combobox', { name: /Sort by/ });
   fireEvent.change(sort, { target: { value: 'selections' } });
-  expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('HCL Technologies');
+  expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('TCS');
   fireEvent.change(sort, { target: { value: 'ctc' } });
   expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Amazon');
   fireEvent.change(sort, { target: { value: 'name' } });
@@ -41,12 +41,24 @@ test('sorts by annual CTC or total selections while preserving undisclosed outco
   expect(screen.getByRole('link', { name: /Amazon.*company website/ })).toHaveAttribute('href', 'https://www.amazon.jobs/');
 });
 
+test('labels HCL as provisional and explains why its figure is excluded', () => {
+  render(<PlacementDirectory />);
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'HCL Technologies' } });
+  expect(screen.getByText('provisional · excluded')).toBeInTheDocument();
+  expect(screen.getByText(/the final count will be announced afterward/)).toBeInTheDocument();
+});
+
 test('keeps the package table keyboard-focusable even when the filtered company has no link', () => {
   render(<PlacementDirectory />);
-  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Oogway Labs' } });
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'TechLadder.ai' } });
   const tableRegion = screen.getByRole('region', { name: 'Company packages and selections' });
   expect(within(tableRegion).queryByRole('link')).not.toBeInTheDocument();
   expect(tableRegion).toHaveAttribute('tabindex', '0');
   tableRegion.focus();
   expect(tableRegion).toHaveFocus();
+});
+
+test('links Oogway Labs to its supplied company website', () => {
+  render(<PlacementDirectory />);
+  expect(screen.getByRole('link', { name: /Oogway Labs.*company website/ })).toHaveAttribute('href', 'https://oogwaylabs.com/');
 });

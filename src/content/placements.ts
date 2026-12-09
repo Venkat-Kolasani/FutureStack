@@ -12,11 +12,12 @@ export type PlacementCompany = {
   group: 'Higher packages' | 'Other companies' | 'CTC undisclosed' | 'Mass recruitment';
   offers: PlacementOffer[];
   note?: string;
+  provisional?: boolean;
 };
 
 export const PLACEMENT_PATH = '/srm-ap-placements';
 export const SNAPSHOT_PUBLISHED = '2026-12-09';
-export const COMMUNITY_URL = 'https://www.reddit.com/r/SRMUAP/?f=flair_name%3A%22Information%22';
+export const COMMUNITY_URL = 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H';
 
 const annual = (label: string, count: number, minLpa: number, maxLpa = minLpa): PlacementOffer => ({
   label, count, minLpa, maxLpa,
@@ -47,7 +48,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Fidelity Investments', website: 'https://www.fidelity.com/', group: 'Higher packages', offers: [annual('12 LPA · full-time', 1, 12), undisclosed('Internship · CTC not specified', 2, 'internship')] },
   { name: 'PharmEasy', website: 'https://pharmeasy.in/', group: 'Higher packages', offers: [annual('10–12 LPA', 2, 10, 12)] },
   { name: 'Broadridge', website: 'https://www.broadridge.com/', group: 'Higher packages', offers: [annual('10 LPA', 4, 10)] },
-  { name: 'Oogway Labs', group: 'Higher packages', offers: [annual('12 LPA', 2, 12)] },
+  { name: 'Oogway Labs', website: 'https://oogwaylabs.com/', group: 'Higher packages', offers: [annual('12 LPA', 2, 12)] },
   { name: '7-Eleven GSC', website: 'https://www.7-eleven.com/', group: 'Higher packages', offers: [annual('12 LPA', 1, 12)] },
   { name: 'Bajaj Finserv Health', website: 'https://www.bajajfinservhealth.in/', group: 'Higher packages', offers: [annual('12 LPA', 1, 12)] },
   { name: 'Swym Corp', website: 'https://swym.it/', group: 'Higher packages', offers: [annual('15 LPA + ESOPs', 1, 15)], note: 'ESOP value is not specified.' },
@@ -96,13 +97,17 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'HealthEdge', website: 'https://healthedge.com/', group: 'CTC undisclosed', offers: [undisclosed('Stipend mentioned', 2)] },
   { name: 'Flipkart', website: 'https://www.flipkart.com/', group: 'CTC undisclosed', offers: [undisclosed('Internship · CTC to be informed', 1, 'internship')] },
   { name: 'TCS', website: 'https://www.tcs.com/', group: 'Mass recruitment', offers: [annual('3.46 LPA', 45, 3.46), annual('7.09 LPA', 106, 7.09), annual('9.09 LPA', 75, 9.09)] },
-  { name: 'HCL Technologies', website: 'https://www.hcltech.com/', group: 'Mass recruitment', offers: [annual('3.75 LPA', 241, 3.75)], note: 'Additional hackathon round announced; final numbers may change.' },
+  { name: 'HCL Technologies', website: 'https://www.hcltech.com/', group: 'Mass recruitment', offers: [annual('3.75 LPA', 241, 3.75)], provisional: true, note: 'Provisional, not a final count. An additional hackathon round will take place; the final count will be announced afterward. Excluded from all selection totals and mass-hiring counts.' },
 ];
 
 export const selectionCount = (company: PlacementCompany) => company.offers.reduce((sum, offer) => sum + offer.count, 0);
+export const countedSelections = (company: PlacementCompany) => company.provisional ? 0 : selectionCount(company);
 export const highestCtc = (company: PlacementCompany) => Math.max(0, ...company.offers.map((offer) => offer.maxLpa ?? 0));
 export const PLACEMENT_SUMMARY = {
   companies: PLACEMENT_COMPANIES.length,
-  selections: PLACEMENT_COMPANIES.reduce((sum, company) => sum + selectionCount(company), 0),
+  selections: PLACEMENT_COMPANIES.reduce((sum, company) => sum + countedSelections(company), 0),
+  selectionsExcludingMassHiring: PLACEMENT_COMPANIES.filter((company) => company.group !== 'Mass recruitment').reduce((sum, company) => sum + countedSelections(company), 0),
+  massHiringSelections: PLACEMENT_COMPANIES.filter((company) => company.group === 'Mass recruitment').reduce((sum, company) => sum + countedSelections(company), 0),
+  provisionalSelections: PLACEMENT_COMPANIES.filter((company) => company.provisional).reduce((sum, company) => sum + selectionCount(company), 0),
   highestLpa: Math.max(...PLACEMENT_COMPANIES.map(highestCtc)),
 };
