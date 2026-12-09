@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@/context/ThemeContext';
 import LandingPage from '@/components/marketing/LandingPage';
 
@@ -44,4 +44,14 @@ test('keeps the marketing stats on the landing page', () => {
 test('exposes a mobile menu control for landing navigation', () => {
   renderLanding();
   expect(screen.getByRole('button', { name: /open menu/i })).toBeInTheDocument();
+});
+
+test('promotes the public placement report and hides GitHub throughout the homepage', () => {
+  renderLanding();
+  fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+  expect(screen.getAllByRole('link', { name: /SRM AP Placement Stats/i })).toHaveLength(3);
+  screen.getAllByRole('link', { name: /SRM AP Placement Stats/i }).forEach((link) => {
+    expect(link).toHaveAttribute('href', '/srm-ap-placements');
+  });
+  expect(document.querySelector('a[href*="github.com"]')).toBeNull();
 });

@@ -84,6 +84,7 @@ sequenceDiagram
 |------|------|------|-------|
 | `/` | `(marketing)/page.tsx` + `LandingPage.jsx` | Public | Server-rendered landing + client auth islands |
 | `/about`, `/privacy`, `/guides/[slug]` | `(marketing)/` | Public | Indexable marketing HTML |
+| `/srm-ap-placements` | `(marketing)/srm-ap-placements/` | Public | Community-sourced SRM AP 2027 report, company filters, FutureStack promotion, and custom social preview |
 | `/share/[token]` | `PublicSharePage.jsx` | Public | Read-only redacted opportunity share, optional passcode |
 | `/dashboard` | `Dashboard.jsx` | ✅ | Stats, interview rounds, hackathon submission deadlines |
 | `/internships` | `InternshipList.jsx` | ✅ | Detail drawer → rounds + prep |

@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { href: '#features', label: 'Features' },
   { href: '/about', label: 'About' },
   { href: '#faq', label: 'FAQ' },
-  { href: 'https://github.com/Venkat-Kolasani/FutureStack', label: 'GitHub', external: true },
+  { href: '/srm-ap-placements', label: 'SRM AP Placement Stats' },
 ];
 
 export default function LandingNav() {

@@ -1,9 +1,10 @@
 import { FiBarChart2, FiBookOpen, FiBriefcase, FiCode, FiFileText, FiLayers } from 'react-icons/fi';
+import Link from 'next/link';
 import FAQ from '@/components/common/FAQ';
 import Footer from '@/components/common/Footer';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { FAQ_ITEMS } from '@/content/faq';
-import { GITHUB_URL, OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 import LandingCtas from './LandingCtas';
 import LandingNav from './LandingNav';
 
@@ -108,12 +109,6 @@ const organizationLd = {
   alternateName: 'FutureTracker.online',
   url: SITE_URL,
   logo: OG_IMAGE,
-  sameAs: [GITHUB_URL],
-  contactPoint: {
-    '@type': 'ContactPoint',
-    contactType: 'customer support',
-    url: `${GITHUB_URL}/issues`,
-  },
   description:
     'Student career workspace at futuretracker.online. Not affiliated with the sustainability platform at futuretracker.com.',
 };
@@ -161,6 +156,10 @@ export default function LandingPage() {
             internships round-by-round, manage hackathons, and see exactly where your applications stand.
           </p>
           <LandingCtas />
+          <Link href="/srm-ap-placements" className="mt-8 inline-flex items-center gap-3 rounded-full border border-lime-300 dark:border-lime-800 bg-lime-50 dark:bg-lime-950/40 px-5 py-3 text-sm font-medium text-lime-950 dark:text-lime-200 hover:bg-lime-100 dark:hover:bg-lime-900/50 transition-colors">
+            <span className="rounded-full bg-lime-200 dark:bg-lime-900 px-2 py-0.5 text-xs">Class of 2027</span>
+            SRM AP Placement Stats <span aria-hidden="true">↗</span>
+          </Link>
         </div>
       </main>
 
@@ -220,7 +219,7 @@ export default function LandingPage() {
       </div>
 
       <FAQ />
-      <Footer />
+      <Footer showGithub={false} />
     </div>
   );
 }

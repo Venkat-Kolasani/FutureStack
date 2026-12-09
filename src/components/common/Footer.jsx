@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { FiGithub, FiTwitter, FiLinkedin } from 'react-icons/fi';
 import StatusIndicator from './StatusIndicator';
 
-const Footer = () => {
+const Footer = ({ showGithub = true }) => {
     return (
         <footer className="bg-gray-50 dark:bg-black border-t border-gray-200 dark:border-white/10 relative overflow-hidden transition-colors duration-300">
             {/* Background Gradient */}
@@ -39,14 +39,15 @@ const Footer = () => {
                     <div>
                         <h4 className="font-bold text-gray-900 dark:text-white mb-6">Connect</h4>
                         <div className="flex gap-4">
-                            <a
+                            {showGithub && <a
                                 href="https://github.com/Venkat-Kolasani/FutureStack"
+                                aria-label="GitHub"
                                 target="_blank"
                                 rel="noreferrer"
                                 className="w-10 h-10 rounded-full bg-gray-200 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-gray-300 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white transition-all hover:-translate-y-1"
                             >
                                 <FiGithub size={20} />
-                            </a>
+                            </a>}
                             <a
                                 href="https://twitter.com"
                                 target="_blank"

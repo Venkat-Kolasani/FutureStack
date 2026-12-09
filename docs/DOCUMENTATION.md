@@ -41,6 +41,8 @@ Career applications are fragmented across job boards, messages, spreadsheets, do
 
 ### Current feature status
 
+The public `/srm-ap-placements` acquisition page presents a static, user-supplied SRM AP 2027 community snapshot published on 9 December 2026. Its company directory supports search, source-category filters, and sorting; a custom 1200×630 Open Graph image makes the report shareable. It links visitors to FutureStack’s FutureTracker workspace without requiring login to read the report. The homepage links to the report and no longer displays GitHub links. Data lives in `src/content/placements.ts`, not the database: reported selections are not deduplicated students, monthly stipends are not annual CTC, and the page does not infer a placement rate or average. Source uncertainty and tentative outcomes remain visible.
+
 | Capability | Current state | Important interview detail |
 | --- | --- | --- |
 | Opportunity CRUD, dashboard, calendar, reports, analytics | Available in the current release | Internships support `campus_mode` (on/off campus) in the API and UI filters. The active-events migration uses `applied_on` for internships and reserves active `deadline` behavior for hackathon submissions; all mutations go through the Express API. |

@@ -109,7 +109,8 @@ async function main() {
     child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`build exited ${code}`))));
   });
 
-  const server = spawn('npx', ['next', 'start', '-p', PORT, '-H', '127.0.0.1'], {
+  // Spawn Next directly so shutdown terminates the server, not just an npx wrapper.
+  const server = spawn(process.execPath, [path.join(ROOT, 'node_modules/next/dist/bin/next'), 'start', '-p', PORT, '-H', '127.0.0.1'], {
     cwd: ROOT,
     stdio: 'inherit',
     env: {
@@ -161,6 +162,26 @@ async function main() {
     }
 
     const about = await fetchUrl('/about');
+    const placements = await fetchUrl('/srm-ap-placements');
+    if (placements.status !== 200) fail(`placement report should be public, got ${placements.status}`);
+    assertPublicPage('placement report', placements.body, {
+      canonical: '/srm-ap-placements', h1: 'Placement', copy: 'HCL Technologies',
+    });
+    const placementOgImage = attr(placements.body, /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i);
+    if (placementOgImage !== 'https://futuretracker.online/srm-ap-placements/share-image') {
+      fail(`placement report has incorrect social image: ${placementOgImage}`);
+    }
+    if (!placements.body.includes('not an official placement report')) fail('placement report missing source context');
+    if (!landing.body.includes('/srm-ap-placements')) fail('homepage missing placement report link');
+    if (/<a\b[^>]*href="[^"]*github\.com/i.test(landing.body)) fail('homepage should not show GitHub links');
+    const socialImage = await fetch(`${BASE}/srm-ap-placements/share-image`);
+    if (socialImage.status !== 200 || !socialImage.headers.get('content-type')?.includes('image/png')) {
+      fail(`placement social image should be a public PNG, got ${socialImage.status}`);
+    }
+    const imageBuffer = Buffer.from(await socialImage.arrayBuffer());
+    if (imageBuffer.length < 24 || imageBuffer.readUInt32BE(16) !== 1200 || imageBuffer.readUInt32BE(20) !== 630) {
+      fail('placement social image should have 1200×630 dimensions');
+    }
     if (about.status !== 200) fail(`about status ${about.status}`);
     assertPublicPage('about', about.body, {
       canonical: '/about',
@@ -189,6 +210,7 @@ async function main() {
 
     const sitemap = await fetchUrl('/sitemap.xml');
     if (sitemap.status !== 200) fail(`sitemap status ${sitemap.status}`);
+    if (!sitemap.body.includes('/srm-ap-placements')) fail('sitemap missing public placement report');
     const sitemapType = sitemap.headers.get('content-type') || '';
     if (!sitemapType.includes('xml') && !sitemap.body.includes('<urlset')) {
       fail(`sitemap content-type ${sitemapType}`);
