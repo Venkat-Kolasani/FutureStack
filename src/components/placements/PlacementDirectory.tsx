@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { FiArrowUpRight, FiSearch, FiX } from 'react-icons/fi';
-import { PLACEMENT_COMPANIES, highestCtc, selectionCount } from '@/content/placements';
+import { PLACEMENT_COMPANIES, countedSelections, highestCtc, selectionCount } from '@/content/placements';
 import styles from './placements.module.css';
 
 const groups = ['All companies', 'Higher packages', 'Other companies', 'CTC undisclosed', 'Mass recruitment'];
@@ -22,7 +22,7 @@ export default function PlacementDirectory() {
       && normalizeSearch(`${company.name} ${company.note ?? ''} ${company.offers.map((offer) => offer.label).join(' ')}`).includes(search)
     ));
     if (sort === 'ctc') filtered.sort((a, b) => highestCtc(b) - highestCtc(a));
-    if (sort === 'selections') filtered.sort((a, b) => selectionCount(b) - selectionCount(a));
+    if (sort === 'selections') filtered.sort((a, b) => countedSelections(b) - countedSelections(a));
     if (sort === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
     return filtered;
   }, [query, group, sort]);
@@ -60,7 +60,7 @@ export default function PlacementDirectory() {
           <td><ul className={styles.offers}>{company.offers.map((offer) => <li key={offer.label}>
             <span className={offer.maxLpa ? styles.package : styles.undisclosed}>{offer.label}</span><span>× {offer.count}</span>
           </li>)}</ul></td>
-          <td className={styles.total}>{selectionCount(company)}<span>reported</span></td>
+          <td className={styles.total}>{selectionCount(company)}<span>{company.provisional ? 'provisional · excluded' : 'reported'}</span></td>
         </tr>)}</tbody>
       </table>
     </div>
