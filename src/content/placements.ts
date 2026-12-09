@@ -56,7 +56,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'RockEd', website: 'https://www.rocked.us/', group: 'Higher packages', offers: [annual('8–13 LPA', 2, 8, 13)] },
   { name: 'Wabtec Corporation', website: 'https://www.wabteccorp.com/', group: 'Higher packages', offers: [annual('9–12 LPA', 1, 9, 12)] },
   { name: 'Hardon Global Business Solutions', group: 'Higher packages', offers: [annual('10–12 LPA', 1, 10, 12)], note: 'Possibly off-campus; source is uncertain. Company name transcribed as supplied.' },
-  { name: 'FLAM.AI', website: 'https://www.flam.ai/', group: 'Higher packages', offers: [annual('10–12 LPA', 1, 10, 12)] },
+  { name: 'FLAM.AI', website: 'https://flamapp.ai/', group: 'Higher packages', offers: [annual('10–12 LPA', 1, 10, 12)] },
   { name: 'MUFG Global Services', website: 'https://www.mufg.com/', group: 'Higher packages', offers: [annual('20 LPA', 3, 20)] },
   { name: 'IDFC First Bank', website: 'https://www.idfcfirstbank.com/', group: 'Higher packages', offers: [annual('18 LPA', 2, 18)] },
   { name: 'Nasdaq', website: 'https://www.nasdaq.com/', group: 'Higher packages', offers: [annual('12 LPA', 1, 12)] },
