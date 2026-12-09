@@ -1,6 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import PlacementDirectory from './PlacementDirectory';
 
+test.each([
+  ["Moody's", 'Moody’s'],
+  ['42-48 LPA', 'Amazon'],
+])('finds %s using keyboard punctuation', (query, company) => {
+  render(<PlacementDirectory />);
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: query } });
+  expect(screen.getByRole('rowheader')).toHaveTextContent(company);
+});
+
 test('searches company names and source notes, combines category filters and resets an empty result', () => {
   render(<PlacementDirectory />);
   expect(screen.getByRole('status')).toHaveTextContent('Showing 69 of 69 companies');

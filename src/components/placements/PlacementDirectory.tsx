@@ -7,15 +7,19 @@ import styles from './placements.module.css';
 
 const groups = ['All companies', 'Higher packages', 'Other companies', 'CTC undisclosed', 'Mass recruitment'];
 
+function normalizeSearch(value: string) {
+  return value.toLowerCase().replace(/[‘’]/g, "'").replace(/[–—]/g, '-');
+}
+
 export default function PlacementDirectory() {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('All companies');
   const [sort, setSort] = useState('source');
   const companies = useMemo(() => {
-    const search = query.trim().toLowerCase();
+    const search = normalizeSearch(query.trim());
     const filtered = PLACEMENT_COMPANIES.filter((company) => (
       (group === 'All companies' || company.group === group)
-      && `${company.name} ${company.note ?? ''} ${company.offers.map((offer) => offer.label).join(' ')}`.toLowerCase().includes(search)
+      && normalizeSearch(`${company.name} ${company.note ?? ''} ${company.offers.map((offer) => offer.label).join(' ')}`).includes(search)
     ));
     if (sort === 'ctc') filtered.sort((a, b) => highestCtc(b) - highestCtc(a));
     if (sort === 'selections') filtered.sort((a, b) => selectionCount(b) - selectionCount(a));
