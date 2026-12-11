@@ -44,7 +44,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Tredence', website: 'https://www.tredence.com/', group: 'Higher packages', offers: [annual('14.5 LPA', 1, 14.5)] },
   { name: 'Toshiba', website: 'https://www.global.toshiba/', group: 'Higher packages', offers: [annual('10.5 LPA', 2, 10.5)] },
   { name: 'IBM India', website: 'https://www.ibm.com/in-en', group: 'Higher packages', offers: [annual('10.75 LPA', 4, 10.75)], note: 'Women-only selections, as reported in the source.' },
-  { name: 'Seagate Technology', website: 'https://www.seagate.com/', group: 'Higher packages', offers: [annual('10.5–12 LPA', 1, 10.5, 12)] },
+  { name: 'Seagate Technology', website: 'https://www.seagate.com/', group: 'Higher packages', offers: [annual('10.5–12 LPA', 1, 10.5, 12), annual('10–12 LPA · ₹30,000/month stipend', 1, 10, 12)] },
   { name: 'Infosys', website: 'https://www.infosys.com/', group: 'Higher packages', offers: [annual('11 LPA', 5, 11), annual('7 LPA', 30, 7), annual('11 LPA · HackWithInfy', 4, 11), annual('7 LPA · HackWithInfy', 6, 7)], note: 'Includes the separately reported HackWithInfy selections; overlap is unknown.' },
   { name: 'Fidelity Investments', website: 'https://www.fidelity.com/', group: 'Higher packages', offers: [annual('12 LPA · full-time', 1, 12), undisclosed('Internship · CTC not specified', 2, 'internship')] },
   { name: 'PharmEasy', website: 'https://pharmeasy.in/', group: 'Higher packages', offers: [annual('10–12 LPA', 2, 10, 12)] },

@@ -173,7 +173,7 @@ async function main() {
     }
     if (!placements.body.includes('not an official placement report')) fail('placement report missing source context');
     if (!placements.body.includes('href="https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H"')) fail('placement report missing original Reddit source');
-    if (!/02 \/ THE SELECTIONS<\/span><strong>440/.test(placements.body)) fail('placement total must exclude provisional HCL');
+    if (!/02 \/ THE SELECTIONS<\/span><strong>441/.test(placements.body)) fail('placement total must exclude provisional HCL');
     if (!placements.body.includes('NOT FINAL · EXCLUDED FROM TOTALS')) fail('placement report missing provisional-count warning');
     if (!landing.body.includes('/srm-ap-placements')) fail('homepage missing placement report link');
     if (/<a\b[^>]*href="[^"]*github\.com/i.test(landing.body)) fail('homepage should not show GitHub links');
