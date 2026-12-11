@@ -17,7 +17,7 @@ test('does not annualise monthly stipends or invent annual CTC for internships',
 
 test.each([false, true])('reconciles all breakdowns with the selected total (include TCS: %s)', (includeMassHiring) => {
   const data = placementAnalytics(includeMassHiring);
-  expect(data.selections).toBe(includeMassHiring ? 440 : 214);
+  expect(data.selections).toBe(includeMassHiring ? 441 : 215);
   expect(data.companies).toBe(includeMassHiring ? 68 : 67);
   expect(data.bands.reduce((sum, band) => sum + band.selections, 0)).toBe(data.selections);
   expect(data.companyBands.reduce((sum, band) => sum + band.companies, data.massCompanies)).toBe(data.companies);
@@ -33,8 +33,8 @@ test('separates company tiers from individual package tiers and keeps TCS in mas
   const without = placementAnalytics(false);
   const withTcs = placementAnalytics(true);
   expect(without.companyBands.map((band) => band.companies)).toEqual([8, 24, 24, 2, 9]);
-  expect(without.bands.map((band) => band.selections)).toEqual([17, 53, 102, 12, 30]);
-  expect(withTcs.bands.map((band) => band.selections)).toEqual([17, 53, 283, 57, 30]);
+  expect(without.bands.map((band) => band.selections)).toEqual([17, 54, 102, 12, 30]);
+  expect(withTcs.bands.map((band) => band.selections)).toEqual([17, 54, 283, 57, 30]);
   expect(withTcs.massCompanies).toBe(1);
   expect(without.topRecruiters[0]).toEqual({ name: 'Infosys', selections: 45 });
   expect(withTcs.topRecruiters[0]).toEqual({ name: 'TCS', selections: 226 });
