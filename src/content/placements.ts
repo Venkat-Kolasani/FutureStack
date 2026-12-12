@@ -38,7 +38,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Atlan', website: 'https://atlan.com/', group: 'Higher packages', offers: [annual('21 LPA', 1, 21)], note: 'Possibly off-campus; source is uncertain.' },
   { name: 'TechLadder.ai', group: 'Higher packages', offers: [annual('20 LPA', 1, 20)], note: 'Possibly off-campus; source is uncertain.' },
   { name: 'Scaler', website: 'https://www.scaler.com/', group: 'Higher packages', offers: [annual('15–20 LPA', 1, 15, 20)] },
-  { name: 'HPE', website: 'https://www.hpe.com/', group: 'Higher packages', offers: [annual('17.5 LPA', 10, 17.5), annual('8 LPA', 1, 8)] },
+  { name: 'HPE', website: 'https://www.hpe.com/', group: 'Higher packages', offers: [annual('17.5 LPA', 10, 17.5), annual('17.5 LPA · ₹40,000/month stipend', 4, 17.5), annual('8 LPA', 1, 8)] },
   { name: 'Recrivo', group: 'Higher packages', offers: [annual('17.5 LPA', 1, 17.5)] },
   { name: 'Growth Jockey', website: 'https://www.growthjockey.com/', group: 'Higher packages', offers: [annual('17 LPA', 1, 17)] },
   { name: 'Tredence', website: 'https://www.tredence.com/', group: 'Higher packages', offers: [annual('14.5 LPA', 1, 14.5)] },
