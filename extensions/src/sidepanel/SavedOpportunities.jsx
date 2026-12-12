@@ -35,7 +35,9 @@ function SavedCard({ item, changeStatus }) {
     <li className="saved-card">
       <article>
         <p className="field-label">{item.category === 'hackathon' ? 'Hackathon' : 'Internship'}</p>
-        <h2>{item.title}</h2>
+        <h2>
+          {link ? <a className="saved-title-link" href={link} target="_blank" rel="noreferrer">{item.title}</a> : item.title}
+        </h2>
         <div className="card-actions">
           <select className="field-select" aria-label={`Status for ${item.title}`}
             value={item.status} onChange={onChange} disabled={pending} aria-busy={pending}>

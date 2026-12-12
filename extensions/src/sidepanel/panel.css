@@ -12,6 +12,9 @@
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --primary-soft: rgba(37, 99, 235, 0.14);
+  --active-fill: #dce9ff;
+  --active-border: #9dbcf0;
+  --active-text: #183c7e;
   --success: #146238;
   --success-bg: rgba(34, 197, 94, 0.12);
   --error: #a62129;
@@ -38,6 +41,9 @@
     --success: #4ade80;
     --error: #fca5a5;
     --hint: #a6ceff;
+    --active-fill: #214375;
+    --active-border: #729ce0;
+    --active-text: #f1f7ff;
   }
 }
 
@@ -350,15 +356,15 @@ fieldset.field legend {
   margin: 0;
   min-height: 32px;
   padding: 6px 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
   font: inherit;
   font-size: 12px;
   font-weight: 550;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .segment:hover {
@@ -368,8 +374,9 @@ fieldset.field legend {
 
 .segment[aria-pressed='true'],
 .segment.is-active {
-  background: var(--primary-soft);
-  color: var(--hint);
+  background: var(--active-fill);
+  border-color: var(--active-border);
+  color: var(--active-text);
 }
 
 .segment:focus-visible {
@@ -390,7 +397,11 @@ fieldset.field legend {
   flex-direction: column;
 }
 
-.panel-nav { margin-top: 12px; }
+.panel-nav {
+  margin-top: 12px;
+  padding: 4px;
+  border-radius: 999px;
+}
 
 .count-badge {
   display: inline-block;
@@ -436,7 +447,15 @@ fieldset.field legend {
 
 .filter-row .segment {
   border: 1px solid var(--border);
-  border-radius: 999px;
+  padding-inline: 12px;
+  background: var(--surface);
+}
+
+.filter-row .segment:hover { background: var(--surface-hover); }
+
+.filter-row .segment[aria-pressed='true'] {
+  border-color: var(--active-border);
+  background: var(--active-fill);
 }
 
 .saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -450,6 +469,8 @@ fieldset.field legend {
 
 .saved-card p, .status p { margin: 0 0 6px; }
 .saved-card h2 { margin: 0 0 10px; font-size: 14px; overflow-wrap: anywhere; }
+.saved-title-link { color: var(--text); text-decoration: none; }
+.saved-title-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .saved-card .field-select { width: auto; }
 .saved-card .field-error { margin: 8px 0 0; }
 .saved-main > a { align-self: flex-start; }
