@@ -587,7 +587,7 @@ export function listingKey(url) {
   try {
     const parsed = new URL(url);
     if (detectSite(parsed.href) === 'linkedin') {
-      const viewId = parsed.pathname.match(/^\/jobs\/view\/(\d+)\/?$/)?.[1];
+      const viewId = parsed.pathname.match(/^\/jobs\/view\/(?:[^/]+-)?(\d+)\/?$/)?.[1];
       const currentId = parsed.pathname.startsWith('/jobs/') && parsed.searchParams.get('currentJobId');
       const jobId = viewId || currentId;
       if (jobId && /^\d+$/.test(jobId)) return `https://www.linkedin.com/jobs/view/${jobId}`;
@@ -620,6 +620,13 @@ export function findDuplicateOpportunity(opportunities, link, title) {
       item && (!key || !sanitizeLink(item.link)) && normalizeText(item.title).toLowerCase() === normalizedTitle,
     ))
     || null;
+}
+
+export function classifyDuplicate(match, link) {
+  if (!match) return { duplicate: null, suggestion: null };
+  return findDuplicateOpportunity([match], link)
+    ? { duplicate: match, suggestion: null }
+    : { duplicate: null, suggestion: match };
 }
 
 export function extractJob(documentObject = document, locationObject = window.location) {

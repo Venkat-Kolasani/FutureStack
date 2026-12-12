@@ -77,13 +77,18 @@ export function useListing() {
         || !sameListing(active, tabRef.current) || !sameListing(active, context?.tab)) return;
       const addition = appendPendingSelection(active, dataRef.current, selection, dirtyRef.current, context.saved);
       if (!addition) return;
-      const { next, field } = addition;
+      if (addition.noSpace) {
+        setSelectionMessage('No room in Description or Notes. Shorten either field to add the pending selection.');
+        return;
+      }
+      const { next, field, truncated } = addition;
       const nextDirty = { ...dirtyRef.current, [field]: true };
       dataRef.current = next;
       dirtyRef.current = nextDirty;
       setData(next);
       setDirty(nextDirty);
-      setSelectionMessage(field === 'notes' ? 'Added page selection to Notes.' : 'Added from the page selection.');
+      setSelectionMessage(truncated ? 'Added part of the selection to Notes. The text was truncated to fit.'
+        : field === 'notes' ? 'Added page selection to Notes.' : 'Added from the page selection.');
       persistence.allowPersist();
       persistence.persist(active, next, nextDirty);
       await storage.remove('ft_pending_selection');
@@ -218,7 +223,7 @@ export function useListing() {
       dirtyRef.current = nextDirty;
       setDirty(nextDirty);
     }
-    setSelectionMessage('');
+    setSelectionMessage((message) => message.startsWith('No room') ? message : '');
   }
 
   async function applySelection(field, mode = 'replace') {
@@ -269,6 +274,7 @@ export function useListing() {
     updateField,
     applySelection,
     setSelectionContext,
+    retryPendingSelection: consumeSelection,
     reread,
     forgetDraft,
   };

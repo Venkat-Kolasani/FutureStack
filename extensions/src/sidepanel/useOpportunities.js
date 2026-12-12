@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listOpportunities, updateOpportunity } from '../lib/api.js';
 import { scanDuplicatePages } from '../lib/duplicateScan.js';
-import { findDuplicateOpportunity } from '../lib/extractJob.js';
+import { classifyDuplicate, findDuplicateOpportunity } from '../lib/extractJob.js';
 import { sanitizeLink } from '../lib/opportunityFields.js';
 import { recordRecentOpportunity } from '../lib/recentOpportunities.js';
 
@@ -92,9 +92,9 @@ export function useOpportunities(getToken, link, title, ready) {
 
   return {
     items: items?.slice(0, 50) ?? null,
-    duplicate: exactMatch || (needsScan
+    ...classifyDuplicate(exactMatch || (needsScan
       ? currentScan?.match || (currentScan?.error ? recentMatch : null)
-      : recentMatch) || null,
+      : recentMatch), link),
     checking: ready && ((!items && !loadError) || Boolean(needsScan && !currentScan)),
     error: loadError || currentScan?.error,
     loadError,

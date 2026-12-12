@@ -194,8 +194,8 @@ function SignedInPanel({ listing, getToken }) {
 }
 
 function SaveListing({ listing, opportunities, visible }) {
-  const { tab, data: draft, dirty, metadataState, selectionMessage, updateField, applySelection, reread, forgetDraft } = listing;
-  const { duplicate, checking, error, reload, record, getSessionToken } = opportunities;
+  const { tab, data: draft, dirty, metadataState, selectionMessage, updateField, applySelection, reread, forgetDraft, retryPendingSelection } = listing;
+  const { duplicate, suggestion, checking, error, reload, record, getSessionToken } = opportunities;
   const data = { ...draft };
   if (duplicate) {
     for (const field of ['title', 'description', 'link', 'status', 'campus_mode', 'category', 'notes', 'applied_on', 'deadline']) {
@@ -237,8 +237,9 @@ function SaveListing({ listing, opportunities, visible }) {
   async function handleSave(event) {
     event.preventDefault();
     if (busy || inFlight.current || checking) return;
-    const saveNew = event.nativeEvent.submitter?.value === 'new';
-    const target = saveNew ? null : duplicate;
+    const action = event.nativeEvent.submitter?.value;
+    const target = action === 'existing' ? suggestion : action === 'new' ? null : duplicate;
+    if (action === 'existing' && !target) return;
 
     if (!data.title.trim()) {
       setSaveStatus('missing-title');
@@ -254,6 +255,8 @@ function SaveListing({ listing, opportunities, visible }) {
       document.getElementById('ft-link')?.focus();
       return;
     }
+
+    if (action === 'existing' && !window.confirm(`Update “${target.title}”? Only continue if it is the same listing.`)) return;
 
     inFlight.current = true;
     setSaveStatus('saving');
@@ -275,11 +278,12 @@ function SaveListing({ listing, opportunities, visible }) {
         ...dates,
       };
       const patch = Object.fromEntries(Object.entries(payload).filter(([field]) => dirty[field]));
+      if (action === 'existing' && (payload.link || dirty.link)) patch.link = payload.link;
       if (target && patch.category && patch.category !== target.category) {
         patch.deadline = dates.deadline ?? null;
         patch.applied_on = dates.applied_on ?? null;
       }
-      if (target && !Object.keys(patch).length) patch.status = data.status;
+      if (target && !Object.keys(patch).length) patch.status = target.status;
       const item = target
         ? await updateOpportunity(token, target.id, patch, controller.signal)
         : await saveOpportunity(token, payload, controller.signal);
@@ -316,7 +320,7 @@ function SaveListing({ listing, opportunities, visible }) {
         : weakParse
           ? 'Review the title and description. Select another section on the page and click Add selection, or paste with Ctrl/Cmd+V.'
           : null);
-  const parseHintStatus = selectionMessage.startsWith('Added ')
+  const parseHintStatus = selectionMessage.startsWith('Added ') && !selectionMessage.includes('truncated')
     ? 'saved'
     : selectionMessage
       ? 'error'
@@ -337,6 +341,11 @@ function SaveListing({ listing, opportunities, visible }) {
           {duplicate ? (
             <p className="status status-hint" role="status">
               <strong>Already saved</strong> · {STATUS_OPTIONS.find(({ value }) => value === duplicate.status)?.label || duplicate.status}
+            </p>
+          ) : null}
+          {suggestion ? (
+            <p className="status status-hint" role="status">
+              <strong>Similar saved title</strong> · Review “{suggestion.title}” before updating it.
             </p>
           ) : null}
           {error ? (
@@ -514,6 +523,11 @@ function SaveListing({ listing, opportunities, visible }) {
                 Save as new
               </button>
             ) : null}
+            {suggestion ? (
+              <button type="submit" form="ft-save-form" value="existing" className="btn btn-secondary" disabled={busy || checking}>
+                Update existing instead
+              </button>
+            ) : null}
             <button
               type="button"
               className="btn btn-secondary"
@@ -522,6 +536,11 @@ function SaveListing({ listing, opportunities, visible }) {
             >
               {metadataState === 'loading' ? 'Reading page…' : 'Re-read page'}
             </button>
+            {selectionMessage.startsWith('No room') ? (
+              <button type="button" className="btn btn-secondary" onClick={retryPendingSelection} disabled={busy}>
+                Retry pending selection
+              </button>
+            ) : null}
             {saveStatus === 'saved' ? (
               <a
                 className="btn btn-secondary"

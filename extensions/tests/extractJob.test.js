@@ -5,6 +5,7 @@ import { parseHTML } from 'linkedom';
 import {
   applyExtractedJob,
   cleanupTitle,
+  classifyDuplicate,
   composeTitle,
   detectSite,
   extractJob,
@@ -120,6 +121,13 @@ describe('findDuplicateOpportunity', () => {
     expect(findDuplicateOpportunity([noLink], 'https://example.com/campus', ' campus  drive ')).toBe(noLink);
     expect(findDuplicateOpportunity([first], '', ' Engineer ')).toBe(first);
     expect(findDuplicateOpportunity([], '', '')).toBeNull();
+  });
+
+  test('only canonical URL matches are eligible for default updates', () => {
+    expect(classifyDuplicate(noLink, 'https://example.com/campus')).toEqual({ duplicate: null, suggestion: noLink });
+    expect(classifyDuplicate(first, '')).toEqual({ duplicate: null, suggestion: first });
+    expect(classifyDuplicate(first, 'https://example.com/jobs?lang=en&jk=one')).toEqual({ duplicate: first, suggestion: null });
+    expect(classifyDuplicate(null, '')).toEqual({ duplicate: null, suggestion: null });
   });
 });
 
@@ -280,6 +288,14 @@ describe('joinBlocks and listingKey', () => {
 
   test('keeps currentJobId intact on unrelated sites', () => {
     expect(listingKey('https://example.com/jobs?currentJobId=99')).toBe('https://example.com/jobs?currentJobId=99');
+  });
+
+  test('matches a LinkedIn slug URL to the search result with the same numeric ID', () => {
+    const view = 'https://www.linkedin.com/jobs/view/software-engineer-intern-1234567890/';
+    const search = 'https://www.linkedin.com/jobs/search/?currentJobId=1234567890';
+    const opportunity = { link: view };
+    expect(listingKey(view)).toBe(listingKey(search));
+    expect(findDuplicateOpportunity([opportunity], search)).toBe(opportunity);
   });
 
   test('keeps query parameters that distinguish generic listings', () => {

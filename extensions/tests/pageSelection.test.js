@@ -1,4 +1,4 @@
-import { MAX_DESCRIPTION } from '../src/lib/opportunityFields.js';
+import { MAX_DESCRIPTION, MAX_NOTES } from '../src/lib/opportunityFields.js';
 import { appendListingSelection, appendPendingSelection } from '../src/lib/pageSelection.js';
 
 const tab = { id: 5, url: 'https://example.com/jobs?id=1&utm_source=email' };
@@ -46,4 +46,20 @@ test('ignores missing text, other tabs and different listings on the same tab', 
   expect(appendPendingSelection(tab, draft, { ...selection, text: ' ' })).toBeNull();
   expect(appendPendingSelection(tab, draft, { ...selection, tabId: 6 })).toBeNull();
   expect(appendPendingSelection(tab, draft, { ...selection, url: 'https://example.com/jobs?id=2' })).toBeNull();
+});
+
+test('reports no space when the selection cannot append any text', () => {
+  const description = 'x'.repeat(MAX_DESCRIPTION);
+  for (const remaining of [0, 1, 2]) {
+    expect(appendPendingSelection(tab, { description, notes: 'x'.repeat(MAX_NOTES - remaining) }, selection))
+      .toEqual({ noSpace: true });
+  }
+});
+
+test('reports truncation when only part of the selection fits in Notes', () => {
+  const description = 'x'.repeat(MAX_DESCRIPTION);
+  const notes = 'x'.repeat(MAX_NOTES - 7);
+  expect(appendPendingSelection(tab, { description, notes }, selection)).toEqual({
+    field: 'notes', next: { description, notes: `${notes}\n\nApply` }, truncated: true,
+  });
 });

@@ -22,6 +22,9 @@ export function appendPendingSelection(tab, data, selection, dirty = {}, saved =
   if (description.length <= MAX_DESCRIPTION) {
     return { field: 'description', next: { ...data, description } };
   }
-  const notes = appendListingSelection(data, dirty, saved, 'notes', selection.text);
-  return { field: 'notes', next: { ...data, notes } };
+  const existingNotes = String(displayedListingField(data, dirty, saved, 'notes') || '').trimEnd();
+  const fullNotes = joinBlocks(existingNotes, selection.text);
+  const notes = fullNotes.slice(0, MAX_NOTES);
+  if (notes.length <= existingNotes.length || notes.trimEnd() === existingNotes) return { noSpace: true };
+  return { field: 'notes', next: { ...data, notes }, ...(notes.length < fullNotes.length ? { truncated: true } : {}) };
 }
