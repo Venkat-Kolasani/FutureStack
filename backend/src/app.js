@@ -25,6 +25,7 @@ const adminJobsRoutes = require('./routes/admin-jobs');
 const notificationsRoutes = require('./routes/notifications');
 const notificationPreferencesRoutes = require('./routes/notification-preferences');
 const progressRoutes = require('./routes/progress');
+const apiKeysRoutes = require('./routes/api-keys');
 
 const app = express();
 const apiRouter = express.Router();
@@ -90,7 +91,7 @@ const corsOptions = {
     origin: [...corsOrigins],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key']
 };
 app.use(cors(corsOptions));
 
@@ -339,6 +340,7 @@ apiRouter.use('/ai-settings', requireAuth, authenticatedReadLimiter, writeOperat
 apiRouter.use('/notifications', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, notificationsRoutes);
 apiRouter.use('/notification-preferences', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, notificationPreferencesRoutes);
 apiRouter.use('/progress', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, progressRoutes);
+apiRouter.use('/api-keys', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, apiKeysRoutes);
 apiRouter.use('/admin/jobs', requireAuth, authenticatedReadLimiter, adminJobsRoutes);
 apiRouter.use('/internal/jobs', internalJobsRoutes);
 
