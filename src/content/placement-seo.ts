@@ -13,7 +13,7 @@ import {
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 export const PLACEMENT_TITLE = 'SRM AP Placements 2027: Company-wise Packages and Stats';
-export const PLACEMENT_DESCRIPTION = `SRM AP placements 2027: ${PLACEMENT_SUMMARY.selections} selections across ${PLACEMENT_SUMMARY.companies} companies, highest ₹${PLACEMENT_SUMMARY.highestLpa} LPA, TCS/HCL mass hiring, stipends and PPOs, checked against placement cell results.`;
+export const PLACEMENT_DESCRIPTION = `SRM AP placements 2027: ${PLACEMENT_SUMMARY.selections} selections across ${PLACEMENT_COMPANIES.filter((company) => !company.provisional).length} companies, highest ₹${PLACEMENT_SUMMARY.highestLpa} LPA, TCS/HCL mass hiring, stipends and PPOs, checked against placement cell results.`;
 export const PLACEMENT_DATA_PATHS = {
   markdown: `${PLACEMENT_PATH}/data.md`,
   csv: `${PLACEMENT_PATH}/data.csv`,
@@ -21,6 +21,7 @@ export const PLACEMENT_DATA_PATHS = {
 };
 
 const pageUrl = `${SITE_URL}${PLACEMENT_PATH}`;
+export const COUNTED_COMPANIES = PLACEMENT_COMPANIES.filter((company) => !company.provisional).length;
 
 export const companySlug = (name: string) => name.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const isOffCampus = (company: PlacementCompany) => /off-campus/i.test(company.note ?? '');
@@ -48,7 +49,7 @@ export function placementFaq() {
   return [
     {
       question: 'How many students got placed at SRM AP in 2027?',
-      answer: `A unique-student count has not been published. The placement cell’s result announcements list ${PLACEMENT_SUMMARY.selections} selections (${PLACEMENT_SUMMARY.selectionsExcludingMassHiring} excluding TCS mass hiring) across ${PLACEMENT_SUMMARY.companies} named companies. One student can hold several offers: ${PLACEMENT_OVERLAP.multipleCompanies} students appear in two or more companies’ results.`,
+      answer: `A unique-student count has not been published. The placement cell’s result announcements list ${PLACEMENT_SUMMARY.selections} selections (${PLACEMENT_SUMMARY.selectionsExcludingMassHiring} excluding TCS mass hiring) across ${COUNTED_COMPANIES} companies, not counting HCL’s provisional list. One student can hold several offers: ${PLACEMENT_OVERLAP.multipleCompanies} students appear in two or more companies’ results.`,
     },
     {
       question: 'What is the highest package in SRM AP placements 2027?',
@@ -97,7 +98,7 @@ export function placementJsonLd() {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
       name: 'SRM AP Placements 2027: company-wise selections, packages and stipends',
-      description: `Company-wise campus placement results for the SRM University AP class of 2027: ${PLACEMENT_SUMMARY.selections} counted selections across ${PLACEMENT_SUMMARY.companies} companies, with annual CTC, monthly internship stipends, internships, PPOs, and mass hiring. Aggregates only; no student names.`,
+      description: `Company-wise campus placement results for the SRM University AP class of 2027: ${PLACEMENT_SUMMARY.selections} counted selections across ${COUNTED_COMPANIES} companies (HCL’s provisional selections listed separately), with annual CTC, monthly internship stipends, internships, PPOs, and mass hiring. Aggregates only; no student names.`,
       url: pageUrl,
       keywords: ['SRM AP placements 2027', 'SRM University AP placement statistics', 'company-wise packages', 'TCS', 'HCL', 'stipend', 'PPO'],
       creator: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
@@ -172,6 +173,7 @@ export function placementJson() {
     last_checked: DATA_CHECKED,
     summary: {
       companies: PLACEMENT_SUMMARY.companies,
+      companies_in_counted_totals: COUNTED_COMPANIES,
       selections_including_mass_hiring: PLACEMENT_SUMMARY.selections,
       selections_excluding_mass_hiring: PLACEMENT_SUMMARY.selectionsExcludingMassHiring,
       mass_hiring_selections: PLACEMENT_SUMMARY.massHiringSelections,
@@ -201,7 +203,7 @@ Cite as: SRM AP Placement Tracker by ${SITE_NAME} (${pageUrl}). Last checked ${D
 ## Key numbers
 
 - Counted selections: ${PLACEMENT_SUMMARY.selections} including TCS mass hiring, ${PLACEMENT_SUMMARY.selectionsExcludingMassHiring} excluding it
-- Named companies: ${PLACEMENT_SUMMARY.companies} (including provisional HCL)
+- Named companies: ${PLACEMENT_SUMMARY.companies} (${COUNTED_COMPANIES} in the counted totals, plus provisional HCL)
 - Highest reported package: ₹${PLACEMENT_SUMMARY.highestLpa} LPA
 - TCS mass hiring: ${PLACEMENT_SUMMARY.massHiringSelections} selections
 - HCL: ${PLACEMENT_SUMMARY.provisionalSelections} provisional selections, excluded from all totals until its final hackathon round
