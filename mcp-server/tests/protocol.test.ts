@@ -95,6 +95,15 @@ it('returns backend error details and rejects invalid inputs', async () => {
     expect(invalidDate.isError).toBe(true);
 });
 
+it('requires both provider and model before updating AI settings', async () => {
+    for (const args of [{}, { provider: 'ollama' }, { model: 'llama3' }]) {
+        expect((await client.callTool({ name: 'update_ai_settings', arguments: args })).isError).toBe(true);
+    }
+    const settings = { provider: 'ollama', model: 'llama3' };
+    const result = await client.callTool({ name: 'update_ai_settings', arguments: settings });
+    expect(textData(result)).toMatchObject({ path: '/api/v1/ai-settings', method: 'PUT', body: settings });
+});
+
 it('reads the 30-day resource and renders a prompt', async () => {
     const resource = await client.readResource({ uri: 'futuretracker://upcoming-rounds' });
     const [content] = resource.contents;
