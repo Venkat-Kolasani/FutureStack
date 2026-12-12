@@ -23,6 +23,7 @@ const LINKEDIN_TITLE_SELECTORS = [
   '.jobs-unified-top-card__job-title h1',
   '.jobs-unified-top-card__job-title',
   '.t-24.job-details-jobs-unified-top-card__job-title',
+  'h1.topcard__title',
 ];
 
 const LINKEDIN_COMPANY_SELECTORS = [
@@ -40,6 +41,7 @@ const LINKEDIN_DESCRIPTION_SELECTORS = [
   '.jobs-description-content__text',
   '.jobs-description',
   'article.jobs-description__container',
+  '.show-more-less-html__markup',
 ];
 
 const GREENHOUSE_TITLE_SELECTORS = [
@@ -122,21 +124,21 @@ const SITE_DOM = {
   },
   unstop: {
     title: ['.opportunity-title', '.opp-name'],
-    description: ['#details', '.opp-description', '.opportunity-description'],
-    company: ['.organiser-name', '.organization-name'],
-    location: ['.venue'],
+    description: ['#tab-detail .comp-detail', '#details', '.opp-description', '.opportunity-description'],
+    company: ['.my_sect h2 a', '.organiser-name', '.organization-name'],
+    location: ['.my_sect [apptranslate="location"] + span', '.venue'],
     deadline: ['.submission-deadline time', '.submission-deadline'],
   },
   devpost: {
-    title: ['#challenge-title'],
+    title: ['#challenge-title', 'h1.header-image img[alt]', 'h1.header-text'],
     description: ['#challenge-description', '#overview'],
-    company: ['#challenge-host', '.challenge-host'],
+    company: ['#challenge-host', '.challenge-host', '.host-label'],
     location: ['.challenge-location'],
-    deadline: ['.submission-deadline', '.submission-period time:last-of-type'],
+    deadline: ['.submission-deadline', '.submission-period time:last-of-type', '#register-bar .deadline[data-iso-date]'],
   },
   devfolio: {
     title: ['[data-testid="hackathon-title"]'],
-    description: ['#overview', '#about', '[data-testid="hackathon-description"]'],
+    description: ['#overview', '#about', '[data-testid="hackathon-description"]', '[class*="Overview__StyledDescriptionCard"]'],
     company: ['[data-testid="hackathon-organizer"]'],
     location: ['[data-testid="hackathon-location"]'],
     deadline: ['[data-testid="application-deadline"]'],
@@ -364,9 +366,10 @@ function extractLinkedIn(documentObject, locationObject, jsonLd) {
     [firstText(root, LINKEDIN_TITLE_SELECTORS), jsonLd?.title, og.title],
     isWeakTitle,
   );
+  const domDescription = firstDescription(root, LINKEDIN_DESCRIPTION_SELECTORS);
   const description = coalesceField(
     [
-      firstDescription(root, LINKEDIN_DESCRIPTION_SELECTORS),
+      domDescription,
       jsonLd?.description,
       isWeakDescription(og.description) ? '' : og.description,
     ],
@@ -376,14 +379,13 @@ function extractLinkedIn(documentObject, locationObject, jsonLd) {
     firstText(root, LINKEDIN_COMPANY_SELECTORS),
     jsonLd?.company,
   ]);
-  const usedDomDescription = Boolean(firstMatching(root, LINKEDIN_DESCRIPTION_SELECTORS));
   return {
     title,
     description,
     company,
-    location: jsonLd?.location || '',
+    location: jsonLd?.location || firstText(root, ['.topcard__flavor--bullet:not(.topcard__flavor--metadata)']),
     link: locationObject?.href || '',
-    source: usedDomDescription && !isWeakDescription(description)
+    source: description === domDescription && !isWeakDescription(description)
       ? 'linkedin'
       : jsonLd?.source || (isWeakDescription(description) ? 'opengraph' : 'linkedin'),
   };
@@ -455,6 +457,22 @@ function extractGeneric(documentObject, locationObject, jsonLd) {
   };
 }
 
+function readDevfolioLocation(documentObject) {
+  const script = documentObject?.querySelector?.('script#__NEXT_DATA__');
+  const hackathon = parseJsonLdText(script?.textContent)?.props?.pageProps?.hackathon;
+  if (hackathon?.is_online === true) return 'Online';
+  return [hackathon?.city, hackathon?.country]
+    .filter((value) => typeof value === 'string' && value.trim())
+    .map(normalizeText)
+    .join(', ');
+}
+
+function readDevpostLocation(documentObject) {
+  const script = documentObject?.querySelector?.('script#challenge-json-ld');
+  const address = parseJsonLdText(script?.textContent)?.location?.address;
+  return locationFromJobPosting({ jobLocation: { address } }) || normalizeText(address?.name);
+}
+
 function extractBoard(documentObject, locationObject, jsonLd, site) {
   const selectors = SITE_DOM[site];
   const og = extractOpenGraph(documentObject, locationObject);
@@ -468,7 +486,9 @@ function extractBoard(documentObject, locationObject, jsonLd, site) {
       || firstText(documentObject, selectors.company || [])
       || companyFromDocumentTitle(documentObject)
       || (site === 'ashby' ? companyFromPath(locationObject?.href, 0) : ''),
-    location: jsonLd?.location || firstText(documentObject, selectors.location || []),
+    location: jsonLd?.location || firstText(documentObject, selectors.location || [])
+      || (site === 'devfolio' ? readDevfolioLocation(documentObject) : '')
+      || (site === 'devpost' ? readDevpostLocation(documentObject) : ''),
     source: description === jsonLd?.description || (!description && jsonLd?.title)
       ? 'jsonld'
       : domDescription || domTitle ? site : 'opengraph',
@@ -519,11 +539,12 @@ function readDeadline(root, site, category) {
     for (const node of nodes) {
       const nodeText = node?.textContent || '';
       const labelText = node?.closest?.('label, .deadline')?.textContent || nodeText;
+      const registration = /\b(?:registration|register|sign[ -]up)\b/i;
       if (node?.closest?.('.registration-deadline, .register-deadline')
-        || (/\b(?:registration|register|sign[ -]up)\b/i.test(labelText)
-          && !/\b(?:submission|submit|due)\b/i.test(nodeText))) continue;
+        || registration.test(nodeText)
+        || (registration.test(labelText) && !/\b(?:submission|submit)\b/i.test(nodeText))) continue;
       const deadline = normalizeDeadline(node?.getAttribute?.('datetime') || node?.getAttribute?.('content')
-        || node?.getAttribute?.('data-deadline') || nodeText);
+        || node?.getAttribute?.('data-deadline') || node?.getAttribute?.('data-iso-date') || nodeText);
       if (deadline) return deadline;
     }
   }

@@ -18,13 +18,18 @@ export function appendPendingSelection(tab, data, selection, dirty = {}, saved =
   if (!selection?.text?.trim() || tab?.id == null || tab.id !== selection.tabId
     || listingKey(tab.url) !== listingKey(selection.url)) return null;
 
+  const captureWarning = selection.truncated ? { truncated: true } : {};
   const description = joinBlocks(displayedListingField(data, dirty, saved, 'description'), selection.text);
   if (description.length <= MAX_DESCRIPTION) {
-    return { field: 'description', next: { ...data, description } };
+    return { field: 'description', next: { ...data, description }, ...captureWarning };
   }
   const existingNotes = String(displayedListingField(data, dirty, saved, 'notes') || '').trimEnd();
   const fullNotes = joinBlocks(existingNotes, selection.text);
   const notes = fullNotes.slice(0, MAX_NOTES);
   if (notes.length <= existingNotes.length || notes.trimEnd() === existingNotes) return { noSpace: true };
-  return { field: 'notes', next: { ...data, notes }, ...(notes.length < fullNotes.length ? { truncated: true } : {}) };
+  return {
+    field: 'notes',
+    next: { ...data, notes },
+    ...(selection.truncated || notes.length < fullNotes.length ? { truncated: true } : {}),
+  };
 }

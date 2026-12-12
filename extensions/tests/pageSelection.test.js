@@ -63,3 +63,11 @@ test('reports truncation when only part of the selection fits in Notes', () => {
     field: 'notes', next: { description, notes: `${notes}\n\nApply` }, truncated: true,
   });
 });
+
+test.each(['description', 'notes'])('preserves a capture truncation warning in %s', (field) => {
+  const text = 'x'.repeat(MAX_DESCRIPTION);
+  const data = field === 'notes' ? { description: 'Role details' } : {};
+  expect(appendPendingSelection(tab, data, { ...selection, text, truncated: true })).toEqual({
+    field, next: { ...data, [field]: text }, truncated: true,
+  });
+});

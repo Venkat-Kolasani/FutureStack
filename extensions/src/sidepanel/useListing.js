@@ -87,7 +87,7 @@ export function useListing() {
       dirtyRef.current = nextDirty;
       setData(next);
       setDirty(nextDirty);
-      setSelectionMessage(truncated ? 'Added part of the selection to Notes. The text was truncated to fit.'
+      setSelectionMessage(truncated ? `Added part of the selection to ${field === 'notes' ? 'Notes' : 'Description'}. The text was truncated to fit.`
         : field === 'notes' ? 'Added page selection to Notes.' : 'Added from the page selection.');
       persistence.allowPersist();
       persistence.persist(active, next, nextDirty);

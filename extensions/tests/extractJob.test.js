@@ -92,6 +92,10 @@ describe('additional listing sites', () => {
     ['<p class="submission-deadline">Aug 14 – Aug 19, 2028</p>', '2028-08-19'],
     ['<p class="submission-deadline">2028-02-14 to 2028-02-19</p>', ''],
     ['<p class="registration-deadline">Apply by 19 Aug 2028, 5pm</p>', ''],
+    ['<p data-deadline="2028-08-19">Registration due August 19, 2028</p>', ''],
+    ['<div class="deadline">Registration <time datetime="2028-08-19">Due August 19, 2028</time></div>', ''],
+    ['<div class="deadline">Registration closed <time datetime="2028-09-08">Submission due September 8, 2028</time></div>', '2028-09-08'],
+    ['<time data-deadline="2028-08-19">Registration: submit by August 19, 2028</time>', ''],
     ['<div class="registration-deadline"><time data-deadline datetime="2028-08-19"></time></div>', ''],
     ['<meta name="applicationDeadline" content="2028-08-19">', ''],
     ['<meta name="applicationDeadline" content="2028-08-19"><meta name="submissionDeadline" content="2028-09-08">', '2028-09-08'],
@@ -104,6 +108,75 @@ describe('additional listing sites', () => {
   test('still reads application-deadline metadata on internship listings', () => {
     const { document } = parseHTML('<meta name="applicationDeadline" content="2028-08-19">');
     expect(extractJob(document, new URL('https://unstop.com/internships/build')).deadline).toBe('2028-08-19');
+  });
+});
+
+describe('public listing markup', () => {
+  const body = 'Build a working prototype alongside an interdisciplinary team. See the full eligibility requirements and application steps.';
+
+  test('uses the LinkedIn guest job body rather than escaped HTML from JSON-LD', () => {
+    const { document } = parseHTML(`<html><head><script type="application/ld+json">
+      {"@type":"JobPosting","description":"&lt;p&gt;${body}&lt;/p&gt;"}</script></head><body>
+      <h1 class="topcard__title">Software Intern</h1><a class="topcard__org-name-link">Acme</a>
+      <span class="topcard__flavor--bullet topcard__flavor--metadata">20 applicants</span>
+      <span class="topcard__flavor--bullet">New York, NY</span>
+      <div class="show-more-less-html__markup"><p>${body}</p><p>Bring a portfolio.</p></div></body></html>`);
+    const job = extractJob(document, new URL('https://www.linkedin.com/jobs/view/123'));
+    expect(job).toMatchObject({
+      title: 'Software Intern at Acme', company: 'Acme', location: 'New York, NY',
+      description: `${body}\n\nBring a portfolio.`, source: 'linkedin',
+    });
+    expect(isWeakParse(job)).toBe(false);
+  });
+
+  test('reads Unstop detail content, organizer and venue instead of promotional metadata', () => {
+    const { document } = parseHTML(`<html><head><meta property="og:description" content="Find out more"></head><body>
+      <div class="my_sect"><h1>Build Together</h1><h2><a>Acme University</a></h2>
+        <div><strong apptranslate="location">Location</strong><span>Toronto, Canada</span></div></div>
+      <div id="tab-detail"><div class="comp-detail"><p>${body}</p></div><button>Read More</button></div>
+      </body></html>`);
+    const job = extractJob(document, new URL('https://unstop.com/hackathons/build-123'));
+    expect(job).toMatchObject({
+      description: body, company: 'Acme University', location: 'Toronto, Canada',
+      source: 'unstop', category: 'hackathon', deadline: '',
+    });
+    expect(isWeakParse(job)).toBe(false);
+  });
+
+  test.each([
+    ['Deadline', '2028-08-19'],
+    ['Registration due', ''],
+  ])('reads the Devpost host and location, using only the submission deadline (%s)', (label, deadline) => {
+    const { document } = parseHTML(`<html><head><script id="challenge-json-ld" type="application/ld+json">
+      {"location":{"address":{"name":"Online"}},"endDate":"2028-08-20"}</script></head><body>
+      <h1 class="header-image"><img alt="Build Together"></h1><span class="host-label">Acme</span>
+      <article id="challenge-description"><p>${body}</p></article>
+      <header id="register-bar"><div class="deadline" data-iso-date="2028-08-19T23:00:00-05:00">${label}</div></header>
+      </body></html>`);
+    const job = extractJob(document, new URL('https://build-together.devpost.com/'));
+    expect(job).toMatchObject({
+      title: 'Build Together at Acme', company: 'Acme', description: body, location: 'Online',
+      source: 'devpost', category: 'hackathon', deadline,
+    });
+    expect(isWeakParse(job)).toBe(false);
+  });
+
+  test.each([
+    ['{"city":"Chennai","country":"India","is_online":false}', 'Chennai, India'],
+    ['{"is_online":true}', 'Online'],
+    ['{}', ''],
+    ['not json', ''],
+  ])('reads Devfolio overview without mistaking event or registration dates for a deadline (%s)', (data, location) => {
+    const payload = data === 'not json' ? data : JSON.stringify({
+      props: { pageProps: { hackathon: { ...JSON.parse(data), ends_at: '2028-08-19' } } },
+    });
+    const { document } = parseHTML(`<html><head><script id="__NEXT_DATA__" type="application/json">${payload}</script>
+      <meta name="applicationDeadline" content="2028-08-18"></head><body>
+      <h1>Build Together</h1><div class="Overview__StyledDescriptionCard-sc-1"><p>${body}</p></div>
+      </body></html>`);
+    const job = extractJob(document, new URL('https://build-together.devfolio.co/'));
+    expect(job).toMatchObject({ description: body, location, source: 'devfolio', category: 'hackathon', deadline: '' });
+    expect(isWeakParse(job)).toBe(false);
   });
 });
 

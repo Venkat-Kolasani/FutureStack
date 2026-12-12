@@ -31,6 +31,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
         tabId: tab.id,
         url: info.pageUrl || tab.url,
         text: info.selectionText.slice(0, MAX_DESCRIPTION),
+        ...(info.selectionText.length > MAX_DESCRIPTION ? { truncated: true } : {}),
       },
     }).catch((error) => console.warn('FutureTracker: could not store page selection', error));
   }

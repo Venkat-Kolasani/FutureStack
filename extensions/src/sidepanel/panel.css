@@ -8,6 +8,8 @@
   --menu: #fff;
   --border: #e5e7eb;
   --border-strong: #9ca3af;
+  --field-border: #7b8798;
+  --field-border-hover: #64748b;
   --text: #111827;
   --text-secondary: #374151;
   --text-muted: #4b5563;
@@ -43,6 +45,8 @@
     --menu: #171717;
     --border: rgb(255 255 255 / 13%);
     --border-strong: #71717a;
+    --field-border: var(--border);
+    --field-border-hover: var(--border-strong);
     --text: #fff;
     --text-secondary: #e5e7eb;
     --text-muted: #c4c8cf;
@@ -318,7 +322,7 @@ fieldset.field legend {
   width: 100%;
   padding: 9px 11px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -339,7 +343,7 @@ fieldset.field legend {
 .field-input:hover,
 .field-textarea:hover,
 .field-select:hover {
-  border-color: var(--border-strong);
+  border-color: var(--field-border-hover);
 }
 
 .field-input:focus,
