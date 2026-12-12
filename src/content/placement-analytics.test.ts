@@ -25,7 +25,7 @@ test.each([false, true])('reconciles all breakdowns with the selected total (inc
   expect(data.sourceGroups.reduce((sum, group) => sum + group.companies, 0)).toBe(data.companies);
   expect(data.annualCtcSelections + data.undisclosedSelections).toBe(data.selections);
   expect(data.undisclosedSelections).toBe(23);
-  expect(data.explicitInternships).toBe(5);
+  expect(data.explicitInternships).toBe(7);
   expect(data.topRecruiters.some((company) => company.name === 'HCL Technologies')).toBe(false);
 });
 

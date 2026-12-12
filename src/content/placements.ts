@@ -52,7 +52,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Fidelity Investments', website: 'https://www.fidelity.com/', group: 'Higher packages', offers: [annual('12 LPA · PPO after summer internship (₹40,000/month stipend)', 1, 12), undisclosed('Summer internship · ₹40,000/month stipend · no PPO announced', 1, 'internship')], note: 'Two summer interns; one received a PPO.' },
   { name: 'PharmEasy', website: 'https://pharmeasy.in/', group: 'Higher packages', offers: [annual('10–12 LPA · ₹30,000/month stipend', 2, 10, 12)] },
   { name: 'Broadridge', website: 'https://www.broadridge.com/', group: 'Higher packages', offers: [annual('10 LPA · ₹30,000/month stipend', 4, 10)] },
-  { name: 'Oogway Labs', website: 'https://oogwaylabs.com/', group: 'Higher packages', offers: [annual('12 LPA · ₹20,000/month stipend', 2, 12)] },
+  { name: 'Oogway Labs', website: 'https://oogwaylabs.com/', group: 'Higher packages', offers: [annual('12 LPA', 2, 12)] },
   { name: '7-Eleven GSC', website: 'https://www.7-eleven.com/', group: 'Higher packages', offers: [annual('12 LPA · ₹30,000/month stipend', 1, 12)] },
   { name: 'Bajaj Finserv Health', website: 'https://www.bajajfinservhealth.in/', group: 'Higher packages', offers: [annual('12 LPA · ₹35,000–44,000/month stipend', 1, 12)] },
   { name: 'Swym Corp', website: 'https://swym.it/', group: 'Higher packages', offers: [annual('15 LPA + ESOPs · ₹40,000/month stipend', 1, 15)], note: 'ESOP value is not specified.' },
@@ -97,7 +97,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: "Moody’s", website: 'https://www.moodys.com/', group: 'CTC undisclosed', offers: [undisclosed('Summer internship · ₹33,000/month stipend · CTC to be informed', 2, 'internship')] },
   { name: 'BNY Mellon', website: 'https://www.bny.com/', group: 'CTC undisclosed', offers: [undisclosed('Summer internship · ₹75,000/month stipend · no PPO announced', 1, 'internship')], note: 'Summer internship; no PPO announced.' },
   { name: 'Analog Devices', website: 'https://www.analog.com/', group: 'CTC undisclosed', offers: [undisclosed('₹35,000/month stipend · CTC to be informed', 2)] },
-  { name: 'HealthEdge', website: 'https://healthedge.com/', group: 'CTC undisclosed', offers: [undisclosed('₹35,000/month stipend · CTC not mentioned', 2)] },
+  { name: 'HealthEdge', website: 'https://healthedge.com/', group: 'CTC undisclosed', offers: [undisclosed('Internship only · ₹35,000/month stipend', 2, 'internship')] },
   { name: 'Flipkart', website: 'https://www.flipkart.com/', group: 'CTC undisclosed', offers: [undisclosed('Summer internship · ₹75,000/month stipend · CTC to be informed', 1, 'internship')] },
   { name: 'Quantiphi', website: 'https://quantiphi.com/', group: 'CTC undisclosed', offers: [undisclosed('₹22,000/month stipend · CTC not mentioned', 1)] },
   { name: 'TCS', website: 'https://www.tcs.com/', group: 'Mass recruitment', offers: [annual('3.46 LPA · Ninja', 43, 3.46), annual('3.62 LPA · Ninja, M.Tech', 2, 3.62), annual('7.09 LPA · Digital', 102, 7.09), annual('7.39 LPA · Digital, M.Tech', 4, 7.39), annual('9.09 LPA · Prime', 73, 9.09), annual('11.59 LPA · Prime, M.Tech', 2, 11.59)] },
@@ -112,7 +112,6 @@ export const PLACEMENT_OVERLAP = {
   multipleCompanies: 60,
   tcsAndOther: 48,
   hclAndOther: 19,
-  hclAndTcs: 1,
 };
 
 export const PLACEMENT_SUMMARY = {
