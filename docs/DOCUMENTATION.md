@@ -476,6 +476,8 @@ This stays within Resend's free transactional plan as of July 16, 2026: 3,000 em
 
 Share links deliberately expose a **snapshot**, not live data or a recipient's access to the owner account. The server generates a 32-byte base64url token, stores a SHA-256 hash for lookup, and optionally stores an AES-256-GCM-encrypted copy so the owner can copy an active link again. Optional passcodes are hashed with PBKDF2 and verified with timing-safe comparison. The owner can control which fields appear, expire a link, or revoke it.
 
+Each link also counts wrong passcodes: 10 wrong guesses lock it for an hour (`record_share_passcode_failure` in `supabase/migrations/20261210000000_share_link_passcode_lockout.sql`), so a 4-digit passcode cannot be guessed by spreading attempts across many IPs. A correct passcode resets the count. Rollout: apply that migration in Supabase; until it is applied the API logs a warning and relies on the per-IP limit alone. The same migration revokes public `EXECUTE` on both share RPCs so only the API's service role can call them.
+
 The public endpoint returns only the snapshot after token/passcode checks. This reduces the risk that a public page becomes an alternate route into the private dashboard.
 
 ## 8. Security posture
@@ -485,7 +487,8 @@ The public endpoint returns only the snapshot after token/passcode checks. This 
 - Clerk RS256 JWT verification occurs locally when `CLERK_JWT_PUBLIC_KEY` is configured; the API does not need a remote key fetch per request.
 - Protected route handlers use the verified internal user ID, never a user ID supplied by the browser.
 - Joi schemas validate request data at API boundaries.
-- Helmet sets protective HTTP headers and CSP.
+- Helmet sets protective HTTP headers and CSP on the API.
+- The Next.js site sends its own Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, a referrer policy and a permissions policy from `src/lib/securityHeaders.js`. The CSP allows scripts and connections only to the site itself, the configured API, Supabase, PostHog, the Clerk frontend API (read from the publishable key), Cloudflare Turnstile and Vercel analytics, and blocks framing. It keeps `'unsafe-inline'` for scripts because nonces would force every static page to render dynamically.
 - CORS uses explicit origins from configuration.
 - JSON bodies are limited to 1 MB and sanitized.
 - General, write, public-share, and AI-specific rate limits exist.

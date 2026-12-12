@@ -49,6 +49,81 @@ const publicShareVerifyLimiter = rateLimit({
     },
 });
 
+const MAX_FAILED_PASSCODE_ATTEMPTS = 10;
+const PASSCODE_LOCK_SECONDS = 60 * 60;
+// Undefined column/function: the lockout migration has not been applied yet.
+const MISSING_LOCKOUT_SCHEMA_CODES = new Set(['42703', '42883', 'PGRST202', 'PGRST204']);
+let warnedLockoutUnavailable = false;
+
+function isMissingLockoutSchema(error) {
+    if (!MISSING_LOCKOUT_SCHEMA_CODES.has(error?.code)) {
+        return false;
+    }
+    if (!warnedLockoutUnavailable) {
+        warnedLockoutUnavailable = true;
+        console.warn('Share passcode lockout unavailable: apply the share_link_passcode_lockout migration.');
+    }
+    return true;
+}
+
+function isLocked(lockedUntil) {
+    return Boolean(lockedUntil) && new Date(lockedUntil).getTime() > Date.now();
+}
+
+async function getPasscodeLockState(shareId) {
+    const { data, error } = await supabase
+        .from('share_links')
+        .select('failed_passcode_attempts, passcode_locked_until')
+        .eq('id', shareId)
+        .single();
+
+    if (error) {
+        if (isMissingLockoutSchema(error)) {
+            return null;
+        }
+        throw error;
+    }
+
+    return data;
+}
+
+async function recordPasscodeFailure(shareId) {
+    const { data, error } = await supabase.rpc('record_share_passcode_failure', {
+        p_share_id: shareId,
+        p_max_attempts: MAX_FAILED_PASSCODE_ATTEMPTS,
+        p_lock_seconds: PASSCODE_LOCK_SECONDS,
+    });
+
+    if (error) {
+        if (isMissingLockoutSchema(error)) {
+            return null;
+        }
+        throw error;
+    }
+
+    return Array.isArray(data) ? data[0] : data;
+}
+
+async function clearPasscodeFailures(shareId) {
+    const { error } = await supabase
+        .from('share_links')
+        .update({ failed_passcode_attempts: 0 })
+        .eq('id', shareId);
+
+    if (error && !isMissingLockoutSchema(error)) {
+        throw error;
+    }
+}
+
+function sendLocked(res, lockedUntil) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((new Date(lockedUntil).getTime() - Date.now()) / 1000));
+    res.set('Retry-After', String(retryAfterSeconds));
+    return res.status(429).json({
+        error: 'Share Link Locked',
+        message: 'Too many wrong passcodes for this link. Please try again in about an hour.',
+    });
+}
+
 function handlePublicShareError(res, action, error, defaultMessage) {
     console.error(`${action} error:`, {
         type: 'ROUTE_ERROR',
@@ -156,11 +231,24 @@ router.post(
                 return sendUnavailable(res);
             }
 
+            const lockState = share.passcode_hash ? await getPasscodeLockState(share.id) : null;
+            if (isLocked(lockState?.passcode_locked_until)) {
+                return sendLocked(res, lockState.passcode_locked_until);
+            }
+
             if (!verifyPasscode(req.body.passcode, share.passcode_hash, share.passcode_salt)) {
+                const lockedUntil = await recordPasscodeFailure(share.id);
+                if (isLocked(lockedUntil)) {
+                    return sendLocked(res, lockedUntil);
+                }
                 return res.status(401).json({
                     error: 'Invalid Passcode',
                     message: 'That passcode is incorrect. Please try again.',
                 });
+            }
+
+            if (lockState?.failed_passcode_attempts > 0) {
+                await clearPasscodeFailures(share.id);
             }
 
             const served = await serveActiveShare(share.id);
