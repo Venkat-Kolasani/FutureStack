@@ -7,13 +7,13 @@ const { DAY_MS, createApiKeySchema, apiKeyIdParamsSchema } = require('../validat
 const router = express.Router();
 const KEY_FIELDS = 'id, name, key_prefix, scopes, last_used_at, expires_at, revoked_at, created_at';
 
-router.use((req, res, next) => {
+function requireClerkSession(req, res, next) {
     if (req.auth?.authMethod === 'api_key') {
         return res.status(403).json({ error: 'Forbidden', message: 'A Clerk session is required to manage API keys.' });
     }
     res.set('Cache-Control', 'no-store');
     return next();
-});
+}
 
 router.get('/', async (req, res) => {
     try {
@@ -75,4 +75,4 @@ router.delete('/:id', validate(apiKeyIdParamsSchema, 'params'), async (req, res)
     }
 });
 
-module.exports = router;
+module.exports = { apiKeysRoutes: router, requireClerkSession };

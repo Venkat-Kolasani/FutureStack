@@ -25,7 +25,7 @@ const adminJobsRoutes = require('./routes/admin-jobs');
 const notificationsRoutes = require('./routes/notifications');
 const notificationPreferencesRoutes = require('./routes/notification-preferences');
 const progressRoutes = require('./routes/progress');
-const apiKeysRoutes = require('./routes/api-keys');
+const { apiKeysRoutes, requireClerkSession } = require('./routes/api-keys');
 
 const app = express();
 const apiRouter = express.Router();
@@ -150,7 +150,7 @@ const authenticatedReadLimiter = rateLimit({
     }
 });
 
-const writeOperationsLimiter = rateLimit({
+const writeLimiterOptions = {
     windowMs: 60 * 1000,
     max: 20,
     standardHeaders: true,
@@ -176,7 +176,9 @@ const writeOperationsLimiter = rateLimit({
             window: '1 minute',
         });
     }
-});
+};
+const writeOperationsLimiter = rateLimit(writeLimiterOptions);
+const apiKeyManagementWriteLimiter = rateLimit(writeLimiterOptions);
 
 if (process.env.NODE_ENV === 'development') {
     app.use((req, res, next) => {
@@ -340,7 +342,7 @@ apiRouter.use('/ai-settings', requireAuth, authenticatedReadLimiter, writeOperat
 apiRouter.use('/notifications', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, notificationsRoutes);
 apiRouter.use('/notification-preferences', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, notificationPreferencesRoutes);
 apiRouter.use('/progress', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, progressRoutes);
-apiRouter.use('/api-keys', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, apiKeysRoutes);
+apiRouter.use('/api-keys', requireAuth, requireClerkSession, authenticatedReadLimiter, apiKeyManagementWriteLimiter, apiKeysRoutes);
 apiRouter.use('/admin/jobs', requireAuth, authenticatedReadLimiter, adminJobsRoutes);
 apiRouter.use('/internal/jobs', internalJobsRoutes);
 

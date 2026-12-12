@@ -84,6 +84,8 @@ it.each([['get', keysPath], ['post', keysPath], ['delete', `${keysPath}/${keyId}
         usePat();
         const res = await request(app)[method](path).set('Authorization', `Bearer ${rawKey}`);
         expect(res.status).toBe(403);
+        expect(res.headers.ratelimit).toBeUndefined();
+        expect(res.headers['ratelimit-limit']).toBeUndefined();
         expect(mockFrom).toHaveBeenCalledTimes(3);
     }
 );
@@ -171,4 +173,29 @@ it('does not return database error details from a failed insert', async () => {
     const res = await request(app).post(keysPath).set('Authorization', `Bearer ${clerkToken}`).send({ name: 'MCP' });
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: 'Failed to create API key' });
+});
+
+it('allows Clerk revocation after a compromised PAT exhausts the shared write limit', async () => {
+    for (let attempt = 0; attempt < 20; attempt++) {
+        usePat();
+        const res = await request(app).patch('/api/v1/opportunities/invalid')
+            .set('X-API-Key', rawKey).send({ title: 'Example' });
+        expect(res.status).toBe(400);
+    }
+
+    usePat();
+    const limited = await request(app).patch('/api/v1/opportunities/invalid')
+        .set('X-API-Key', rawKey).send({ title: 'Example' });
+    expect(limited.status).toBe(429);
+
+    usePat();
+    const forbidden = await request(app).delete(`${keysPath}/${keyId}`).set('X-API-Key', rawKey);
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.headers['ratelimit-limit']).toBeUndefined();
+
+    const result = createChain({ data: { id: keyId }, error: null });
+    mockFrom.mockReturnValueOnce(result);
+    const revoked = await request(app).delete(`${keysPath}/${keyId}`).set('Authorization', `Bearer ${clerkToken}`);
+    expect(revoked.status).toBe(204);
+    expect(result.update).toHaveBeenCalledWith({ revoked_at: expect.any(String) });
 });
