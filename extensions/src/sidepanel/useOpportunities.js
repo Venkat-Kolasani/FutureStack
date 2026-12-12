@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listOpportunities, updateOpportunity } from '../lib/api.js';
+import { scanDuplicatePages } from '../lib/duplicateScan.js';
 import { findDuplicateOpportunity } from '../lib/extractJob.js';
+import { sanitizeLink } from '../lib/opportunityFields.js';
 
 export function useOpportunities(getToken, link, title, ready) {
   const [items, setItems] = useState(null);
@@ -39,26 +41,23 @@ export function useOpportunities(getToken, link, title, ready) {
     };
   }, [attempt, getSessionToken]);
 
+  const exactMatch = ready && findDuplicateOpportunity(items, link);
   const recentMatch = ready && findDuplicateOpportunity(items, link, title);
+  const needsScan = ready && Boolean(cursor && (link || title) && !exactMatch && (!recentMatch || sanitizeLink(link)));
   const currentScan = scan?.link === link && scan.title === title && scan.cursor === cursor ? scan : null;
 
   useEffect(() => {
-    if (!ready || !cursor || recentMatch || (!link && !title)) return undefined;
+    if (!needsScan) return undefined;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort('timeout'), 30000);
     (async () => {
       try {
         const token = await getSessionToken();
-        let next = cursor;
-        while (next && !controller.signal.aborted) {
-          const page = await listOpportunities(token, { cursor: next }, controller.signal);
-          const match = findDuplicateOpportunity(page.items, link, title);
-          if (match || !page.nextCursor) {
-            if (!controller.signal.aborted) setScan({ link, title, cursor, match });
-            return;
-          }
-          next = page.nextCursor;
-        }
+        const match = await scanDuplicatePages({
+          listPage: (next) => listOpportunities(token, { cursor: next }, controller.signal),
+          cursor, link, title, fallback: recentMatch, signal: controller.signal,
+        });
+        if (!controller.signal.aborted) setScan({ link, title, cursor, match });
       } catch (error) {
         if (!controller.signal.aborted || controller.signal.reason === 'timeout') {
           setScan({ link, title, cursor, error: 'Could not check older opportunities.' });
@@ -71,7 +70,7 @@ export function useOpportunities(getToken, link, title, ready) {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [attempt, cursor, getSessionToken, link, ready, recentMatch, title]);
+  }, [attempt, cursor, getSessionToken, link, needsScan, recentMatch, title]);
 
   function record(item, created = false) {
     setItems((previous) => {
@@ -96,8 +95,10 @@ export function useOpportunities(getToken, link, title, ready) {
 
   return {
     items,
-    duplicate: recentMatch || currentScan?.match || null,
-    checking: ready && ((!items && !loadError) || Boolean(cursor && !recentMatch && !currentScan)),
+    duplicate: exactMatch || (needsScan
+      ? currentScan?.match || (currentScan?.error ? recentMatch : null)
+      : recentMatch) || null,
+    checking: ready && ((!items && !loadError) || Boolean(needsScan && !currentScan)),
     error: loadError || currentScan?.error,
     loadError,
     reload,
