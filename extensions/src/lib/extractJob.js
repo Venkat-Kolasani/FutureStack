@@ -517,10 +517,13 @@ function readDeadline(root, site, category) {
     }
     const nodes = root?.querySelectorAll?.(name) || [root?.querySelector?.(name)];
     for (const node of nodes) {
+      const nodeText = node?.textContent || '';
+      const labelText = node?.closest?.('label, .deadline')?.textContent || nodeText;
       if (node?.closest?.('.registration-deadline, .register-deadline')
-        || /\b(?:registration|register|sign[ -]up)\b/i.test(node?.closest?.('label, .deadline')?.textContent || node?.textContent || '')) continue;
+        || (/\b(?:registration|register|sign[ -]up)\b/i.test(labelText)
+          && !/\b(?:submission|submit|due)\b/i.test(nodeText))) continue;
       const deadline = normalizeDeadline(node?.getAttribute?.('datetime') || node?.getAttribute?.('content')
-        || node?.getAttribute?.('data-deadline') || node?.textContent);
+        || node?.getAttribute?.('data-deadline') || nodeText);
       if (deadline) return deadline;
     }
   }
