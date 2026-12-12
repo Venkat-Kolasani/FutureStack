@@ -33,11 +33,11 @@ const undisclosed = (label: string, count: number, kind: 'internship' | 'undiscl
 export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Amazon', website: 'https://www.amazon.jobs/', group: 'Higher packages', offers: [annual('42–48 LPA · ₹1,30,000/month stipend', 3, 42, 48), annual('46 LPA · ₹1,30,000/month stipend', 2, 46)] },
   { name: 'PayPal', website: 'https://www.paypal.com/', group: 'Higher packages', offers: [annual('44 LPA · PPO after summer internship (₹1,00,000/month stipend)', 1, 44)], note: 'PPO after a summer internship.' },
-  { name: 'Visa', website: 'https://www.visa.com/', group: 'Higher packages', offers: [annual('35.58 LPA · ₹90,000/month stipend', 1, 35.58)] },
+  { name: 'Visa', website: 'https://www.visa.com/', group: 'Higher packages', offers: [annual('35.58 LPA · ₹90,000/month stipend', 1, 35.58)], note: 'Off-campus opportunity: announced by the placement cell, but not offered through the placement portal.' },
   { name: 'Autodesk', website: 'https://www.autodesk.com/', group: 'Higher packages', offers: [annual('40 LPA · ₹65,000/month stipend', 2, 40), undisclosed('₹55,000/month stipend · CTC to be informed', 2)] },
   { name: 'Moneyview', website: 'https://moneyview.in/', group: 'Higher packages', offers: [annual('23.5 LPA · ₹40,000/month stipend', 3, 23.5)] },
-  { name: 'Atlan', website: 'https://atlan.com/', group: 'Higher packages', offers: [annual('21 LPA · ₹50,000/month stipend', 1, 21)] },
-  { name: 'TechLadder.ai', group: 'Higher packages', offers: [annual('20 LPA · ₹60,000/month stipend', 1, 20)] },
+  { name: 'Atlan', website: 'https://atlan.com/', group: 'Higher packages', offers: [annual('21 LPA · ₹50,000/month stipend', 1, 21)], note: 'Off-campus opportunity: announced by the placement cell, but not offered through the placement portal.' },
+  { name: 'TechLadder.ai', group: 'Higher packages', offers: [annual('20 LPA · ₹60,000/month stipend', 1, 20)], note: 'Off-campus opportunity: announced by the placement cell, but not offered through the placement portal.' },
   { name: 'Scaler', website: 'https://www.scaler.com/', group: 'Higher packages', offers: [annual('15–20 LPA · ₹60,000/month stipend', 1, 15, 20)] },
   { name: 'HPE', website: 'https://www.hpe.com/', group: 'Higher packages', offers: [annual('17.5 LPA · ₹40,000/month stipend', 14, 17.5), annual('8 LPA · ₹30,000/month stipend', 1, 8)] },
   { name: 'Recrivio', group: 'Higher packages', offers: [annual('17.5 LPA · ₹20,000–30,000/month stipend', 1, 17.5)] },
@@ -58,7 +58,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Swym Corp', website: 'https://swym.it/', group: 'Higher packages', offers: [annual('15 LPA + ESOPs · ₹40,000/month stipend', 1, 15)], note: 'ESOP value is not specified.' },
   { name: 'RockEd', website: 'https://www.rocked.us/', group: 'Higher packages', offers: [annual('13 LPA · ₹50,000/month stipend', 1, 13), annual('8 LPA · ₹35,000/month stipend', 1, 8)] },
   { name: 'Wabtec Corporation', website: 'https://www.wabteccorp.com/', group: 'Higher packages', offers: [annual('9–12 LPA · ₹30,000/month stipend', 1, 9, 12)] },
-  { name: 'Hadron Global Business Solutions', group: 'Higher packages', offers: [annual('10–12 LPA · ₹35,000/month stipend', 1, 10, 12)] },
+  { name: 'Hadron Global Business Solutions', group: 'Higher packages', offers: [annual('10–12 LPA · ₹35,000/month stipend', 1, 10, 12)], note: 'Off-campus opportunity: announced by the placement cell, but not offered through the placement portal.' },
   { name: 'FLAM.AI', website: 'https://flamapp.ai/', group: 'Higher packages', offers: [annual('10–12 LPA · ₹35,000/month stipend', 1, 10, 12)] },
   { name: 'MUFG Global Services', website: 'https://www.mufg.com/', group: 'Higher packages', offers: [annual('20 LPA · ₹65,000/month stipend', 3, 20)] },
   { name: 'IDFC First Bank', website: 'https://www.idfcfirstbank.com/', group: 'Higher packages', offers: [annual('18 LPA · ₹40,000/month stipend', 2, 18)] },
@@ -72,7 +72,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Razorpay', website: 'https://razorpay.com/', group: 'Other companies', offers: [annual('7–9 LPA · ₹50,000/month stipend', 2, 7, 9)] },
   { name: 'Veda IIT', website: 'https://www.vedaiit.org/', group: 'Other companies', offers: [undisclosed('CTC to be informed', 9)], note: 'ECE selections.' },
   { name: 'Terminus Circuits Pvt Ltd', website: 'https://www.terminuscircuits.com/', group: 'Other companies', offers: [annual('6–8 LPA · ₹20,000/month stipend', 3, 6, 8)], note: 'ECE only.' },
-  { name: 'Mozark.ai', website: 'https://mozark.ai/', group: 'Other companies', offers: [annual('7–10 LPA · ₹40,000/month stipend', 4, 7, 10)] },
+  { name: 'Mozark.ai', website: 'https://mozark.ai/', group: 'Other companies', offers: [annual('7–10 LPA · ₹40,000/month stipend', 3, 7, 10)], note: 'Four students were announced; one did not take up the offer.' },
   { name: 'MathCo', website: 'https://mathco.com/', group: 'Other companies', offers: [annual('8 LPA · ₹15,000–20,000/month stipend', 1, 8)] },
   { name: 'Stratbeans Consulting', website: 'https://stratbeans.com/', group: 'Other companies', offers: [annual('6 LPA · ₹8,000/month stipend', 1, 6), annual('4.5 LPA · ₹6,000/month stipend', 1, 4.5)] },
   { name: 'Mu Sigma', website: 'https://www.mu-sigma.com/', group: 'Other companies', offers: [annual('5 LPA', 3, 5)] },
@@ -107,6 +107,14 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
 export const selectionCount = (company: PlacementCompany) => company.offers.reduce((sum, offer) => sum + offer.count, 0);
 export const countedSelections = (company: PlacementCompany) => company.provisional ? 0 : selectionCount(company);
 export const highestCtc = (company: PlacementCompany) => Math.max(0, ...company.offers.map((offer) => offer.maxLpa ?? 0));
+// Students named in more than one company's results, counted from the private result lists; names are not published.
+export const PLACEMENT_OVERLAP = {
+  multipleCompanies: 60,
+  tcsAndOther: 48,
+  hclAndOther: 19,
+  hclAndTcs: 1,
+};
+
 export const PLACEMENT_SUMMARY = {
   companies: PLACEMENT_COMPANIES.length,
   selections: PLACEMENT_COMPANIES.reduce((sum, company) => sum + countedSelections(company), 0),

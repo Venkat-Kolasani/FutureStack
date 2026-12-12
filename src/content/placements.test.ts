@@ -2,12 +2,12 @@ import { PLACEMENT_COMPANIES, PLACEMENT_SUMMARY, countedSelections, highestCtc, 
 
 describe('SRM AP placement results checked against result announcements', () => {
   it('preserves company coverage and reported selection totals without inventing unique students', () => {
-    expect(PLACEMENT_SUMMARY).toEqual({ companies: 71, selections: 447, selectionsExcludingMassHiring: 221, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
+    expect(PLACEMENT_SUMMARY).toEqual({ companies: 71, selections: 446, selectionsExcludingMassHiring: 220, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
     expect(new Set(PLACEMENT_COMPANIES.map((company) => company.name)).size).toBe(71);
     const totals = Object.fromEntries(['Higher packages', 'Other companies', 'CTC undisclosed', 'Mass recruitment'].map((group) => [
       group, PLACEMENT_COMPANIES.filter((company) => company.group === group).reduce((sum, company) => sum + countedSelections(company), 0),
     ]));
-    expect(totals).toEqual({ 'Higher packages': 120, 'Other companies': 90, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
+    expect(totals).toEqual({ 'Higher packages': 120, 'Other companies': 89, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
   });
 
   it('keeps HCL visible as provisional without adding it to any selection total', () => {

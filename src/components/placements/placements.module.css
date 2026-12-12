@@ -95,6 +95,7 @@
 .summaryTable td, .summaryTable thead th:not(:first-child) { text-align: right; }
 .summaryTable tfoot { font-weight: 600; background: #edf0e5; }
 .qualityMetrics { margin: 22px 0; display: grid; gap: 10px; }
+.overlapCard { grid-column: 1 / -1; }
 .qualityMetrics > div { display: flex; justify-content: space-between; font-size: 11px; gap: 15px; }
 .qualityMetrics dd { font-weight: 600; }
 .analyticsMethod { font-size: 11px; line-height: 1.8; color: var(--muted); margin-top: 20px; }
