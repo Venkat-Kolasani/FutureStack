@@ -114,6 +114,25 @@ describe('additional listing sites', () => {
 describe('public listing markup', () => {
   const body = 'Build a working prototype alongside an interdisciplinary team. See the full eligibility requirements and application steps.';
 
+  test.each([
+    [`<div data-testid="inlineHeader-companyName"><span><style>.link { color: blue }</style>
+      <a>Acme<svg><style>.icon { fill: blue }</style></svg></a></span></div>
+      <div data-testid="inlineHeader-companyLocation"><div>Toronto, Canada</div></div>`, 'Acme', 'Toronto, Canada'],
+    [`<div class="jobsearch-JobInfoHeader-subtitle"><div class="jobsearch-InlineCompanyRating">
+      <div>Acme</div><div>42 reviews</div></div><div>Toronto, Canada</div><div>Temporarily remote</div></div>`,
+    'Acme', 'Toronto, Canada'],
+    ['<div data-testid="inlineHeader-companyName"><style>.link { color: blue }</style></div>', '', ''],
+  ])('reads Indeed company and location without inline styles or ratings', (header, company, location) => {
+    const { document } = parseHTML(`<html><body><h1 class="jobsearch-JobInfoHeader-title">Software Intern</h1>
+      ${header}<div id="jobDescriptionText"><p>${body}</p></div></body></html>`);
+    const job = extractJob(document, new URL('https://www.indeed.com/viewjob?jk=one'));
+    expect(job).toMatchObject({
+      title: company ? 'Software Intern at Acme' : 'Software Intern',
+      company, location, description: body, source: 'indeed', category: 'internship', deadline: '',
+    });
+    expect(isWeakParse(job)).toBe(false);
+  });
+
   test('uses the LinkedIn guest job body rather than escaped HTML from JSON-LD', () => {
     const { document } = parseHTML(`<html><head><script type="application/ld+json">
       {"@type":"JobPosting","description":"&lt;p&gt;${body}&lt;/p&gt;"}</script></head><body>

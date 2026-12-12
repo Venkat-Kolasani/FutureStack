@@ -106,8 +106,16 @@ const SITE_DOM = {
   indeed: {
     title: ['[data-testid="jobsearch-JobInfoHeader-title"]', '.jobsearch-JobInfoHeader-title'],
     description: ['#jobDescriptionText'],
-    company: ['[data-testid="inlineHeader-companyName"]', '[data-testid="company-name"]'],
-    location: ['[data-testid="inlineHeader-companyLocation"]', '[data-testid="job-location"]'],
+    company: [
+      '[data-testid="inlineHeader-companyName"]',
+      '[data-testid="company-name"]',
+      '.jobsearch-JobInfoHeader-subtitle > .jobsearch-InlineCompanyRating > div:first-child',
+    ],
+    location: [
+      '[data-testid="inlineHeader-companyLocation"]',
+      '[data-testid="job-location"]',
+      '.jobsearch-JobInfoHeader-subtitle > .jobsearch-InlineCompanyRating + div',
+    ],
   },
   wellfound: {
     title: ['[data-test="JobPageTitle"]', 'h1[data-test="StartupJobTitle"]'],
@@ -475,6 +483,7 @@ function readDevpostLocation(documentObject) {
 
 function extractBoard(documentObject, locationObject, jsonLd, site) {
   const selectors = SITE_DOM[site];
+  const readMetadata = site === 'indeed' ? firstDescription : firstText;
   const og = extractOpenGraph(documentObject, locationObject);
   const domTitle = firstText(documentObject, [...selectors.title, 'h1']);
   const domDescription = firstDescription(documentObject, selectors.description);
@@ -483,10 +492,10 @@ function extractBoard(documentObject, locationObject, jsonLd, site) {
     title: coalesceField([jsonLd?.title, domTitle, og.title], isWeakTitle),
     description,
     company: jsonLd?.company
-      || firstText(documentObject, selectors.company || [])
+      || readMetadata(documentObject, selectors.company || [])
       || companyFromDocumentTitle(documentObject)
       || (site === 'ashby' ? companyFromPath(locationObject?.href, 0) : ''),
-    location: jsonLd?.location || firstText(documentObject, selectors.location || [])
+    location: jsonLd?.location || readMetadata(documentObject, selectors.location || [])
       || (site === 'devfolio' ? readDevfolioLocation(documentObject) : '')
       || (site === 'devpost' ? readDevpostLocation(documentObject) : ''),
     source: description === jsonLd?.description || (!description && jsonLd?.title)
