@@ -1,18 +1,14 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/chrome-extension';
-import { MAX_DESCRIPTION, MAX_LINK, MAX_TITLE, describeLinkError, saveOpportunity } from '../lib/api.js';
-import { SITE_LABELS, isWeakParse } from '../lib/extractJob.js';
+import {
+  MAX_DESCRIPTION, MAX_LINK, MAX_NOTES, MAX_TITLE, describeLinkError, saveOpportunity, updateOpportunity,
+} from '../lib/api.js';
+import { SITE_LABELS, isWeakParse, listingKey } from '../lib/extractJob.js';
+import { displayedListingField } from '../lib/pageSelection.js';
 import { useListing } from './useListing.js';
+import { useOpportunities } from './useOpportunities.js';
+import SavedOpportunities, { STATUS_OPTIONS, dashboardUrl } from './SavedOpportunities.jsx';
 import './panel.css';
-
-const STATUS_OPTIONS = [
-  { value: 'applied', label: 'Applied' },
-  { value: 'shortlisted', label: 'Shortlisted' },
-  { value: 'interviewed', label: 'Interviewed' },
-  { value: 'selected', label: 'Selected' },
-  { value: 'rejected', label: 'Rejected' },
-  { value: 'ghosted', label: 'Ghosted' },
-];
 
 const CATEGORY_OPTIONS = [
   { value: 'internship', label: 'Internship' },
@@ -25,7 +21,7 @@ const CAMPUS_OPTIONS = [
   { value: 'off_campus', label: 'Off-campus' },
 ];
 
-function BrandHeader({ subtitle, site }) {
+function BrandHeader({ subtitle, site, children }) {
   const siteLabel = SITE_LABELS[site] || SITE_LABELS.generic;
 
   return (
@@ -40,6 +36,7 @@ function BrandHeader({ subtitle, site }) {
           {siteLabel}
         </span>
       </div>
+      {children}
     </header>
   );
 }
@@ -123,23 +120,111 @@ function FieldActions({ fieldLabel, onUse, onAdd }) {
 }
 
 export default function SidePanel() {
-  const { isSignedIn, isLoaded, getToken } = useAuth();
-  const {
-    data,
-    metadataState,
-    selectionMessage,
-    updateField,
-    applySelection,
-    reread,
-    forgetDraft,
-  } = useListing();
+  const { isSignedIn, isLoaded, getToken, userId } = useAuth();
+  const listing = useListing();
+  const { data, tab, metadataState, setSelectionContext } = listing;
+  useLayoutEffect(() => {
+    if (!isLoaded || isSignedIn || metadataState === 'loading') return undefined;
+    setSelectionContext({ tab, saved: null });
+    return () => setSelectionContext(null);
+  }, [isLoaded, isSignedIn, metadataState, setSelectionContext, tab]);
+
+  if (isLoaded && isSignedIn) {
+    return <SignedInPanel key={userId} listing={listing} getToken={getToken} />;
+  }
+
+  return (
+    <div className="panel">
+      <BrandHeader subtitle={isLoaded ? 'Quick save from any job page' : 'Checking session…'} site={data.site} />
+      {isLoaded ? (
+        <div className="panel-center">
+          <p className="state-title">Sign in required</p>
+          <p className="state-copy">
+            Sign in once on the website, then close and reopen this panel to save the listing.
+          </p>
+          <a className="btn btn-primary" href="https://futuretracker.online/sign-in" target="_blank" rel="noreferrer">
+            Open FutureTracker
+          </a>
+        </div>
+      ) : (
+        <div className="panel-center" role="status" aria-live="polite">
+          <div className="spinner" aria-hidden="true" />
+          <p className="state-title">Loading</p>
+          <p className="state-copy">Connecting to your FutureTracker account.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SignedInPanel({ listing, getToken }) {
+  const { tab, data, metadataState, selectionMessage, setSelectionContext } = listing;
+  const [view, setView] = useState('save');
+  const opportunities = useOpportunities(getToken, tab?.url || data.link, data.title, metadataState !== 'loading');
+  const { duplicate, checking, error } = opportunities;
+  useLayoutEffect(() => {
+    if (checking || metadataState === 'loading') return undefined;
+    setSelectionContext({ tab, saved: duplicate, deferPending: Boolean(error) });
+    return () => setSelectionContext(null);
+  }, [checking, duplicate, error, metadataState, setSelectionContext, tab]);
+  return (
+    <div className="panel">
+      <BrandHeader subtitle={view === 'saved' ? 'Manage recent opportunities' : 'Capture this opportunity'} site={data.site}>
+        <nav className="segmented panel-nav" aria-label="Opportunity views">
+          <button type="button" className="segment" aria-pressed={view === 'save'} onClick={() => setView('save')}>Save</button>
+          <button type="button" className="segment" aria-pressed={view === 'saved'} onClick={() => setView('saved')}>
+            Saved {opportunities.items && <span className="count-badge" title="Recent opportunities">{opportunities.items.length}</span>}
+          </button>
+        </nav>
+      </BrandHeader>
+      <div className="view-container" hidden={view !== 'save'}>
+        <SaveListing
+          key={`${tab?.id}:${listingKey(tab?.url)}`}
+          listing={listing}
+          opportunities={opportunities}
+          visible={view === 'save'}
+        />
+      </div>
+      <div className="view-container" hidden={view !== 'saved'}>
+        <SavedOpportunities {...opportunities} />
+      </div>
+      <p className="sr-only" aria-live="polite">{selectionMessage}</p>
+    </div>
+  );
+}
+
+function SaveListing({ listing, opportunities, visible }) {
+  const { tab, data: draft, dirty, metadataState, selectionMessage, updateField, applySelection, reread, forgetDraft, retryPendingSelection } = listing;
+  const { duplicate, suggestion, checking, error, reload, record, getSessionToken } = opportunities;
+  const data = { ...draft };
+  if (duplicate) {
+    for (const field of ['title', 'description', 'link', 'status', 'campus_mode', 'category', 'notes', 'applied_on', 'deadline']) {
+      data[field] = displayedListingField(draft, dirty, duplicate, field);
+    }
+  }
   const [saveStatus, setSaveStatus] = useState('idle');
   const [saveError, setSaveError] = useState('');
+  const inFlight = useRef(false);
+  const formRef = useRef(null);
   const titleErrorId = useId();
   const linkErrorId = useId();
   const statusMessageId = useId();
   const hintId = useId();
-  const selectionId = useId();
+  const busy = saveStatus === 'saving' || metadataState === 'loading';
+  const dates = data.category === 'hackathon'
+    ? { deadline: data.deadline || null }
+    : { applied_on: data.applied_on || null };
+
+  useEffect(() => {
+    if (!visible) return undefined;
+    const shortcut = (event) => {
+      if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey) || event.repeat) return;
+      event.preventDefault();
+      formRef.current?.requestSubmit();
+    };
+    document.addEventListener('keydown', shortcut);
+    return () => document.removeEventListener('keydown', shortcut);
+  }, [visible]);
 
   function handleField(name, value) {
     updateField(name, value);
@@ -151,6 +236,10 @@ export default function SidePanel() {
 
   async function handleSave(event) {
     event.preventDefault();
+    if (busy || inFlight.current || checking) return;
+    const action = event.nativeEvent.submitter?.value;
+    const target = action === 'existing' ? suggestion : action === 'new' ? null : duplicate;
+    if (action === 'existing' && !target) return;
 
     if (!data.title.trim()) {
       setSaveStatus('missing-title');
@@ -167,6 +256,9 @@ export default function SidePanel() {
       return;
     }
 
+    if (action === 'existing' && !window.confirm(`Update “${target.title}”? Only continue if it is the same listing.`)) return;
+
+    inFlight.current = true;
     setSaveStatus('saving');
     setSaveError('');
 
@@ -174,29 +266,32 @@ export default function SidePanel() {
     const timeout = setTimeout(() => controller.abort(), 30000);
 
     try {
-      const token = await getToken();
-      if (!token) {
-        setSaveStatus('auth-error');
-        setSaveError('Session expired. Sign in again at futuretracker.online.');
-        return;
+      const token = await getSessionToken();
+      const payload = {
+        title: data.title,
+        description: data.description,
+        link: data.link,
+        category: data.category,
+        status: data.status,
+        campus_mode: data.campus_mode || null,
+        notes: data.notes,
+        ...dates,
+      };
+      const patch = Object.fromEntries(Object.entries(payload).filter(([field]) => dirty[field]));
+      if (action === 'existing' && (payload.link || dirty.link)) patch.link = payload.link;
+      if (target && patch.category && patch.category !== target.category) {
+        patch.deadline = dates.deadline ?? null;
+        patch.applied_on = dates.applied_on ?? null;
       }
-
-      await saveOpportunity(
-        token,
-        {
-          title: data.title,
-          description: data.description,
-          link: data.link,
-          category: data.category,
-          status: data.status,
-          campus_mode: data.campus_mode || null,
-        },
-        controller.signal,
-      );
+      if (target && !Object.keys(patch).length) patch.status = target.status;
+      const item = target
+        ? await updateOpportunity(token, target.id, patch, controller.signal)
+        : await saveOpportunity(token, payload, controller.signal);
+      record(item, !target);
 
       setSaveStatus('saved');
       setSaveError('');
-      await forgetDraft();
+      await forgetDraft(tab, draft);
     } catch (error) {
       console.error('FutureTracker: save failed', error);
       if (error.name === 'AbortError') {
@@ -208,52 +303,15 @@ export default function SidePanel() {
       }
     } finally {
       clearTimeout(timeout);
+      inFlight.current = false;
     }
   }
 
-  if (!isLoaded) {
-    return (
-      <div className="panel">
-        <BrandHeader subtitle="Checking session…" site={data.site} />
-        <div className="panel-center" role="status" aria-live="polite">
-          <div className="spinner" aria-hidden="true" />
-          <p className="state-title">Loading</p>
-          <p className="state-copy">Connecting to your FutureTracker account.</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isSignedIn) {
-    return (
-      <div className="panel">
-        <BrandHeader subtitle="Quick save from any job page" site={data.site} />
-        <div className="panel-center">
-          <p className="state-title">Sign in required</p>
-          <p className="state-copy">
-            Sign in once on the website, then close and reopen this panel to save the listing.
-          </p>
-          <a
-            className="btn btn-primary"
-            href="https://futuretracker.online/sign-in"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open FutureTracker
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  const dashboardPath = data.category === 'hackathon' ? '/hackathons' : '/internships';
   const weakParse = isWeakParse(data);
-  const helperBits = [data.company, data.location].filter(Boolean);
-  const subtitle = metadataState === 'loading'
-    ? 'Reading page…'
-    : metadataState === 'unread'
-      ? 'Paste or select text from the page'
-      : 'Save this opportunity';
+  const helperBits = [
+    ['Company', data.company], ['Location', data.location], ['Deadline', draft.deadline],
+    ['Source', SITE_LABELS[data.site === 'generic' ? data.source : data.site] || SITE_LABELS.generic],
+  ].filter(([, value]) => value);
   const parseHint = selectionMessage
     || (metadataState === 'loading'
       ? null
@@ -262,7 +320,7 @@ export default function SidePanel() {
         : weakParse
           ? 'Review the title and description. Select another section on the page and click Add selection, or paste with Ctrl/Cmd+V.'
           : null);
-  const parseHintStatus = selectionMessage === 'Added from the page selection.'
+  const parseHintStatus = selectionMessage.startsWith('Added ') && !selectionMessage.includes('truncated')
     ? 'saved'
     : selectionMessage
       ? 'error'
@@ -272,20 +330,34 @@ export default function SidePanel() {
   const statusMessage =
     saveStatus === 'saved'
       ? 'Saved. It’s on your FutureTracker board.'
-      : saveStatus === 'missing-title' || saveStatus === 'invalid-link' || saveStatus === 'auth-error' || saveStatus === 'timeout' || saveStatus === 'error'
+      : saveStatus === 'missing-title' || saveStatus === 'invalid-link' || saveStatus === 'timeout' || saveStatus === 'error'
         ? saveError
         : '';
 
   return (
-    <div className="panel">
-      <BrandHeader subtitle={subtitle} site={data.site} />
-
+    <>
       <main className="panel-main">
-        <form id="ft-save-form" className="save-form" onSubmit={handleSave} noValidate>
-          {helperBits.length ? (
-            <p className="detected-meta" aria-live="polite">
-              {helperBits.join(' · ')}
+        <form ref={formRef} id="ft-save-form" className="save-form" onSubmit={handleSave} noValidate inert={busy}>
+          {duplicate ? (
+            <p className="status status-hint" role="status">
+              <strong>Already saved</strong> · {STATUS_OPTIONS.find(({ value }) => value === duplicate.status)?.label || duplicate.status}
             </p>
+          ) : null}
+          {suggestion ? (
+            <p className="status status-hint" role="status">
+              <strong>Similar saved title</strong> · Review “{suggestion.title}” before updating it.
+            </p>
+          ) : null}
+          {error ? (
+            <div className="status status-hint">
+              <p role="status">Duplicate check unavailable. {error}</p>
+              <button className="btn-quiet" type="button" onClick={reload}>Retry check</button>
+            </div>
+          ) : null}
+          {helperBits.length ? (
+            <ul className="detected-meta" aria-label="Listing details">
+              {helperBits.map(([label, value]) => <li key={label}><strong>{label}:</strong> {value}</li>)}
+            </ul>
           ) : null}
 
           <div className="field">
@@ -336,7 +408,7 @@ export default function SidePanel() {
               className="field-textarea"
               value={data.description}
               onChange={(event) => handleField('description', event.target.value)}
-              placeholder="Job description, notes, or pasted sections"
+              placeholder="Listing description or pasted sections"
               maxLength={MAX_DESCRIPTION}
             />
           </div>
@@ -374,6 +446,34 @@ export default function SidePanel() {
             onChange={(value) => handleField('category', value)}
           />
 
+          <div className="date-row">
+            <label className="field">
+              <span className="field-label">Deadline</span>
+              <input className="field-input" type="date" value={data.deadline}
+                disabled={data.category !== 'hackathon'}
+                onChange={(event) => handleField('deadline', event.target.value)} />
+              {data.category !== 'hackathon' ? <span className="optional">Saved for hackathons only</span> : null}
+            </label>
+            <label className="field">
+              <span className="field-label">Applied on</span>
+              <input className="field-input" type="date" value={data.applied_on}
+                disabled={data.category !== 'internship'}
+                onChange={(event) => handleField('applied_on', event.target.value)} />
+              {data.category !== 'internship' ? <span className="optional">Saved for internships only</span> : null}
+            </label>
+          </div>
+
+          <details className="notes-section">
+            <summary className="field-label">Notes <span className="optional">(optional)</span></summary>
+            <div className="field">
+              <label htmlFor="ft-notes" className="sr-only">Notes</label>
+              <CharCount value={data.notes} max={MAX_NOTES} />
+              <textarea id="ft-notes" className="field-textarea" value={data.notes} maxLength={MAX_NOTES}
+                placeholder="Add a reminder or context for yourself"
+                onChange={(event) => handleField('notes', event.target.value)} />
+            </div>
+          </details>
+
           <SegmentedControl
             label="Campus type"
             name="campus_mode"
@@ -406,42 +506,57 @@ export default function SidePanel() {
         <div id={hintId}>
           {parseHint ? <StatusMessage status={parseHintStatus} message={parseHint} /> : null}
         </div>
-        <p id={selectionId} className="sr-only" aria-live="polite">
-          {selectionMessage}
-        </p>
         <div className="actions" aria-describedby={statusMessage ? statusMessageId : hintId}>
           <button
             type="submit"
             form="ft-save-form"
             className="btn btn-primary"
-            disabled={saveStatus === 'saving'}
+            disabled={busy || checking}
             aria-busy={saveStatus === 'saving'}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
           >
-            {saveStatus === 'saving' ? 'Saving…' : 'Save opportunity'}
+            {saveStatus === 'saving' ? 'Saving…' : checking ? 'Checking saved opportunities…' : duplicate ? 'Update opportunity' : 'Save opportunity'}
           </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={reread}
-            disabled={metadataState === 'loading'}
-          >
-            {metadataState === 'loading' ? 'Reading page…' : 'Re-read page'}
-          </button>
-          {saveStatus === 'saved' ? (
-            <a
+          <div className="secondary-actions">
+            {duplicate ? (
+              <button type="submit" form="ft-save-form" value="new" className="btn btn-secondary" disabled={busy}>
+                Save as new
+              </button>
+            ) : null}
+            {suggestion ? (
+              <button type="submit" form="ft-save-form" value="existing" className="btn btn-secondary" disabled={busy || checking}>
+                Update existing instead
+              </button>
+            ) : null}
+            <button
+              type="button"
               className="btn btn-secondary"
-              href={`https://futuretracker.online${dashboardPath}`}
-              target="_blank"
-              rel="noreferrer"
+              onClick={reread}
+              disabled={busy}
             >
-              View on dashboard
-            </a>
-          ) : null}
+              {metadataState === 'loading' ? 'Reading page…' : 'Re-read page'}
+            </button>
+            {selectionMessage.startsWith('No room') ? (
+              <button type="button" className="btn btn-secondary" onClick={retryPendingSelection} disabled={busy}>
+                Retry pending selection
+              </button>
+            ) : null}
+            {saveStatus === 'saved' ? (
+              <a
+                className="btn btn-secondary"
+                href={dashboardUrl(data.category)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View on dashboard
+              </a>
+            ) : null}
+          </div>
           <div id={statusMessageId}>
             <StatusMessage status={saveStatus} message={statusMessage} />
           </div>
         </div>
       </footer>
-    </div>
+    </>
   );
 }

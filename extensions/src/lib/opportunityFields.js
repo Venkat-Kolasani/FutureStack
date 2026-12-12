@@ -1,6 +1,16 @@
 export const MAX_TITLE = 200;
 export const MAX_DESCRIPTION = 5000;
-export const MAX_LINK = 500;
+export const MAX_LINK = 2048;
+export const MAX_NOTES = 5000;
+
+export function sanitizeDate(value) {
+  if (typeof value !== 'string') return null;
+  const candidate = value.trim();
+  const match = candidate.match(/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/);
+  if (!match || !Number.isFinite(Date.parse(candidate))) return null;
+  const day = new Date(match[1]);
+  return day.toISOString().slice(0, 10) === match[1] ? candidate : null;
+}
 
 export function sanitizeLink(link) {
   if (!link || typeof link !== 'string') return null;

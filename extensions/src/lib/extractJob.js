@@ -1,4 +1,5 @@
 import { elementToText, htmlToText, normalizeText } from './htmlToText.js';
+import { sanitizeDate, sanitizeLink } from './opportunityFields.js';
 
 export { htmlToText, normalizeText };
 
@@ -22,6 +23,7 @@ const LINKEDIN_TITLE_SELECTORS = [
   '.jobs-unified-top-card__job-title h1',
   '.jobs-unified-top-card__job-title',
   '.t-24.job-details-jobs-unified-top-card__job-title',
+  'h1.topcard__title',
 ];
 
 const LINKEDIN_COMPANY_SELECTORS = [
@@ -39,6 +41,7 @@ const LINKEDIN_DESCRIPTION_SELECTORS = [
   '.jobs-description-content__text',
   '.jobs-description',
   'article.jobs-description__container',
+  '.show-more-less-html__markup',
 ];
 
 const GREENHOUSE_TITLE_SELECTORS = [
@@ -87,6 +90,82 @@ const LEVER_DESCRIPTION_SELECTORS = [
   '.posting-page .content',
   '.content',
 ];
+
+const SITE_DOM = {
+  workday: {
+    title: ['[data-automation-id="jobPostingHeader"]'],
+    description: ['[data-automation-id="jobPostingDescription"]'],
+    location: ['[data-automation-id="locations"] dd', '[data-automation-id="locations"]'],
+    deadline: ['[data-automation-id="endDate"]'],
+  },
+  ashby: {
+    title: ['.ashby-job-posting-heading'],
+    description: ['.ashby-job-posting-description', '[class*="_description_"]'],
+    location: ['.ashby-job-posting-location'],
+  },
+  indeed: {
+    title: ['[data-testid="jobsearch-JobInfoHeader-title"]', '.jobsearch-JobInfoHeader-title'],
+    description: ['#jobDescriptionText'],
+    company: [
+      '[data-testid="inlineHeader-companyName"]',
+      '[data-testid="company-name"]',
+      '.jobsearch-JobInfoHeader-subtitle > .jobsearch-InlineCompanyRating > div:first-child',
+    ],
+    location: [
+      '[data-testid="inlineHeader-companyLocation"]',
+      '[data-testid="job-location"]',
+      '.jobsearch-JobInfoHeader-subtitle > .jobsearch-InlineCompanyRating + div',
+    ],
+  },
+  wellfound: {
+    title: ['[data-test="JobPageTitle"]', 'h1[data-test="StartupJobTitle"]'],
+    description: ['[data-test="JobDescription"]', '[class*="JobDescription"]', '#job-description'],
+    company: ['[data-test="StartupName"]'],
+    location: ['[data-test="JobLocation"]'],
+  },
+  internshala: {
+    title: ['.profile h1', '.profile'],
+    description: ['.internship_details', '.internship_details_container .text-container'],
+    company: ['.company_name', '.company-name'],
+    location: ['#location_names'],
+    deadline: ['.apply_by .item_body', '.apply_by'],
+  },
+  unstop: {
+    title: ['.opportunity-title', '.opp-name'],
+    description: ['#tab-detail .comp-detail', '#details', '.opp-description', '.opportunity-description'],
+    company: ['.my_sect h2 a', '.organiser-name', '.organization-name'],
+    location: ['.my_sect [apptranslate="location"] + span', '.venue'],
+    deadline: ['.submission-deadline time', '.submission-deadline'],
+  },
+  devpost: {
+    title: ['#challenge-title', 'h1.header-image img[alt]', 'h1.header-text'],
+    description: ['#challenge-description', '#overview'],
+    company: ['#challenge-host', '.challenge-host', '.host-label'],
+    location: ['.challenge-location'],
+    deadline: ['.submission-deadline', '.submission-period time:last-of-type', '#register-bar .deadline[data-iso-date]'],
+  },
+  devfolio: {
+    title: ['[data-testid="hackathon-title"]'],
+    description: ['#overview', '#about', '[data-testid="hackathon-description"]', '[class*="Overview__StyledDescriptionCard"]'],
+    company: ['[data-testid="hackathon-organizer"]'],
+    location: ['[data-testid="hackathon-location"]'],
+    deadline: ['[data-testid="application-deadline"]'],
+  },
+};
+
+const SITE_DOMAINS = {
+  linkedin: ['linkedin.com'],
+  greenhouse: ['greenhouse.io'],
+  lever: ['lever.co'],
+  workday: ['myworkdayjobs.com'],
+  ashby: ['ashbyhq.com'],
+  indeed: ['indeed.com'],
+  wellfound: ['wellfound.com', 'angel.co'],
+  internshala: ['internshala.com'],
+  unstop: ['unstop.com'],
+  devpost: ['devpost.com'],
+  devfolio: ['devfolio.co'],
+};
 
 function asArray(value) {
   if (value == null) return [];
@@ -158,6 +237,7 @@ export function readJsonLdJobPosting(documentObject) {
     description: htmlToText(posting.description || '', doc),
     company: organizationName(posting.hiringOrganization),
     location: locationFromJobPosting(posting),
+    deadline: normalizeDeadline(posting.validThrough),
     source: 'jsonld',
   };
 }
@@ -185,11 +265,10 @@ export function composeTitle(title, company) {
 
 export function detectSite(href) {
   try {
-    const host = new URL(href).hostname.replace(/^www\./, '');
-    if (host === 'linkedin.com' || host.endsWith('.linkedin.com')) return 'linkedin';
-    if (host === 'greenhouse.io' || host.endsWith('.greenhouse.io')) return 'greenhouse';
-    if (host === 'jobs.lever.co' || host.endsWith('.lever.co')) return 'lever';
-    return 'generic';
+    const host = new URL(href).hostname;
+    return Object.keys(SITE_DOMAINS).find((site) =>
+      SITE_DOMAINS[site].some((domain) => host === domain || host.endsWith(`.${domain}`)),
+    ) || 'generic';
   } catch {
     return 'generic';
   }
@@ -295,9 +374,10 @@ function extractLinkedIn(documentObject, locationObject, jsonLd) {
     [firstText(root, LINKEDIN_TITLE_SELECTORS), jsonLd?.title, og.title],
     isWeakTitle,
   );
+  const domDescription = firstDescription(root, LINKEDIN_DESCRIPTION_SELECTORS);
   const description = coalesceField(
     [
-      firstDescription(root, LINKEDIN_DESCRIPTION_SELECTORS),
+      domDescription,
       jsonLd?.description,
       isWeakDescription(og.description) ? '' : og.description,
     ],
@@ -307,14 +387,13 @@ function extractLinkedIn(documentObject, locationObject, jsonLd) {
     firstText(root, LINKEDIN_COMPANY_SELECTORS),
     jsonLd?.company,
   ]);
-  const usedDomDescription = Boolean(firstMatching(root, LINKEDIN_DESCRIPTION_SELECTORS));
   return {
     title,
     description,
     company,
-    location: jsonLd?.location || '',
+    location: jsonLd?.location || firstText(root, ['.topcard__flavor--bullet:not(.topcard__flavor--metadata)']),
     link: locationObject?.href || '',
-    source: usedDomDescription && !isWeakDescription(description)
+    source: description === domDescription && !isWeakDescription(description)
       ? 'linkedin'
       : jsonLd?.source || (isWeakDescription(description) ? 'opengraph' : 'linkedin'),
   };
@@ -386,6 +465,113 @@ function extractGeneric(documentObject, locationObject, jsonLd) {
   };
 }
 
+function readDevfolioLocation(documentObject) {
+  const script = documentObject?.querySelector?.('script#__NEXT_DATA__');
+  const hackathon = parseJsonLdText(script?.textContent)?.props?.pageProps?.hackathon;
+  if (hackathon?.is_online === true) return 'Online';
+  return [hackathon?.city, hackathon?.country]
+    .filter((value) => typeof value === 'string' && value.trim())
+    .map(normalizeText)
+    .join(', ');
+}
+
+function readDevpostLocation(documentObject) {
+  const script = documentObject?.querySelector?.('script#challenge-json-ld');
+  const address = parseJsonLdText(script?.textContent)?.location?.address;
+  return locationFromJobPosting({ jobLocation: { address } }) || normalizeText(address?.name);
+}
+
+function extractBoard(documentObject, locationObject, jsonLd, site) {
+  const selectors = SITE_DOM[site];
+  const readMetadata = site === 'indeed' ? firstDescription : firstText;
+  const og = extractOpenGraph(documentObject, locationObject);
+  const domTitle = firstText(documentObject, [...selectors.title, 'h1']);
+  const domDescription = firstDescription(documentObject, selectors.description);
+  const description = coalesceField([jsonLd?.description, domDescription, og.description], isWeakDescription);
+  return {
+    title: coalesceField([jsonLd?.title, domTitle, og.title], isWeakTitle),
+    description,
+    company: jsonLd?.company
+      || readMetadata(documentObject, selectors.company || [])
+      || companyFromDocumentTitle(documentObject)
+      || (site === 'ashby' ? companyFromPath(locationObject?.href, 0) : ''),
+    location: jsonLd?.location || readMetadata(documentObject, selectors.location || [])
+      || (site === 'devfolio' ? readDevfolioLocation(documentObject) : '')
+      || (site === 'devpost' ? readDevpostLocation(documentObject) : ''),
+    source: description === jsonLd?.description || (!description && jsonLd?.title)
+      ? 'jsonld'
+      : domDescription || domTitle ? site : 'opengraph',
+  };
+}
+
+function normalizeDeadline(value) {
+  const text = normalizeText(value);
+  const iso = sanitizeDate(text);
+  if (iso) return iso.slice(0, 10);
+  const month = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+  const dates = text.match(new RegExp(`\\b(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)?\\s+${month}[,\\s]+\\d{4}|${month}\\s+\\d{1,2}(?:st|nd|rd|th)?[,\\s]+\\d{4})\\b`, 'gi'));
+  if (dates?.length !== 1) return '';
+  const [date] = dates;
+  if (/^\d{4}-/.test(date)) return sanitizeDate(date) || '';
+  const timestamp = Date.parse(`${date.replace(/(\d)(st|nd|rd|th)\b/gi, '$1')} UTC`);
+  if (!Number.isFinite(timestamp)) return '';
+  const parsed = new Date(timestamp);
+  return parsed.getUTCDate() === Number(date.match(/\b\d{1,2}(?!\d)/)?.[0])
+    ? parsed.toISOString().slice(0, 10)
+    : '';
+}
+
+function readDeadline(root, site, category) {
+  const fields = [
+    ['meta', 'validThrough'],
+    ['node', '[itemprop="validThrough"]'],
+    ['meta', 'submissionDeadline'],
+    ['node', '.submission-deadline time'],
+    ['node', '.submission-deadline'],
+    ...(SITE_DOM[site]?.deadline || []).map((selector) => ['node', selector]),
+    ...(category === 'hackathon' ? [] : [
+      ['meta', 'applicationDeadline'],
+      ['node', '.application-deadline time'],
+      ['node', '.application-deadline'],
+    ]),
+    ['meta', 'deadline'],
+    ['node', '[data-deadline]'],
+    ['node', '.deadline time'],
+  ];
+  for (const [kind, name] of fields) {
+    if (kind === 'meta') {
+      const deadline = normalizeDeadline(readMeta(root, name));
+      if (deadline) return deadline;
+      continue;
+    }
+    const nodes = root?.querySelectorAll?.(name) || [root?.querySelector?.(name)];
+    for (const node of nodes) {
+      const nodeText = node?.textContent || '';
+      const labelText = node?.closest?.('label, .deadline')?.textContent || nodeText;
+      const registration = /\b(?:registration|register|sign[ -]up)\b/i;
+      if (node?.closest?.('.registration-deadline, .register-deadline')
+        || registration.test(nodeText)
+        || (registration.test(labelText) && !/\b(?:submission|submit)\b/i.test(nodeText))) continue;
+      const deadline = normalizeDeadline(node?.getAttribute?.('datetime') || node?.getAttribute?.('content')
+        || node?.getAttribute?.('data-deadline') || node?.getAttribute?.('data-iso-date') || nodeText);
+      if (deadline) return deadline;
+    }
+  }
+  return '';
+}
+
+export function detectCategory(site, title, url) {
+  if (site === 'devpost' || site === 'devfolio') return 'hackathon';
+  let listing = '';
+  try {
+    const parsed = new URL(url);
+    listing = `${decodeURIComponent(parsed.pathname)} ${parsed.searchParams.get('category') || ''}`;
+  } catch {
+    // Ignore malformed URLs.
+  }
+  return /\bhackathons?\b/i.test(`${title || ''} ${listing}`) ? 'hackathon' : 'internship';
+}
+
 export function isWeakParse(job) {
   if (!job) return true;
   if (isWeakTitle(job.title)) return true;
@@ -398,6 +584,8 @@ export function applyExtractedJob(prev, extracted, dirty = {}) {
   if (!dirty.title && extracted?.title) next.title = extracted.title;
   if (!dirty.description && extracted?.description) next.description = extracted.description;
   if (!dirty.link && extracted?.link) next.link = extracted.link;
+  if (!dirty.deadline && extracted?.deadline !== undefined) next.deadline = extracted.deadline;
+  if (!dirty.category && extracted?.category) next.category = extracted.category;
   next.company = extracted?.company || prev.company || '';
   next.location = extracted?.location || prev.location || '';
   next.site = extracted?.site || prev.site || '';
@@ -428,9 +616,11 @@ const TRACKING_QUERY_KEYS = new Set([
 export function listingKey(url) {
   try {
     const parsed = new URL(url);
-    const jobId = parsed.searchParams.get('currentJobId');
-    if (jobId) {
-      return `${parsed.origin}${parsed.pathname}?job=${jobId}`;
+    if (detectSite(parsed.href) === 'linkedin') {
+      const viewId = parsed.pathname.match(/^\/jobs\/view\/(?:[^/]+-)?(\d+)\/?$/)?.[1];
+      const currentId = parsed.pathname.startsWith('/jobs/') && parsed.searchParams.get('currentJobId');
+      const jobId = viewId || currentId;
+      if (jobId && /^\d+$/.test(jobId)) return `https://www.linkedin.com/jobs/view/${jobId}`;
     }
 
     const params = new URLSearchParams(parsed.search);
@@ -440,13 +630,33 @@ export function listingKey(url) {
         params.delete(key);
       }
     }
+    params.sort();
     const query = params.toString();
+    const path = parsed.pathname.replace(/\/+$/, '') || '/';
     return query
-      ? `${parsed.origin}${parsed.pathname}?${query}`
-      : `${parsed.origin}${parsed.pathname}`;
+      ? `${parsed.origin}${path}?${query}`
+      : `${parsed.origin}${path}`;
   } catch {
     return url || 'unknown';
   }
+}
+
+export function findDuplicateOpportunity(opportunities, link, title) {
+  const key = sanitizeLink(link) ? listingKey(link) : null;
+  const normalizedTitle = normalizeText(title).toLowerCase();
+  const items = opportunities || [];
+  return (key && items.find((item) => sanitizeLink(item?.link) && listingKey(item.link) === key))
+    || (normalizedTitle && items.find((item) =>
+      item && (!key || !sanitizeLink(item.link)) && normalizeText(item.title).toLowerCase() === normalizedTitle,
+    ))
+    || null;
+}
+
+export function classifyDuplicate(match, link) {
+  if (!match) return { duplicate: null, suggestion: null };
+  return findDuplicateOpportunity([match], link)
+    ? { duplicate: match, suggestion: null }
+    : { duplicate: null, suggestion: match };
 }
 
 export function extractJob(documentObject = document, locationObject = window.location) {
@@ -458,16 +668,20 @@ export function extractJob(documentObject = document, locationObject = window.lo
   if (site === 'linkedin') parsed = extractLinkedIn(documentObject, locationObject, jsonLd);
   else if (site === 'greenhouse') parsed = extractGreenhouse(documentObject, locationObject, jsonLd);
   else if (site === 'lever') parsed = extractLever(documentObject, locationObject, jsonLd);
+  else if (SITE_DOM[site]) parsed = extractBoard(documentObject, locationObject, jsonLd, site);
   else parsed = extractGeneric(documentObject, locationObject, jsonLd);
 
   const title = composeTitle(parsed.title, parsed.company);
   const description = normalizeText(parsed.description);
+  const category = detectCategory(site, parsed.title, link);
 
   return {
     ...emptyJob(link, site),
     ...parsed,
     title,
     description,
+    deadline: jsonLd?.deadline || readDeadline(documentObject, site, category),
+    category,
     link: parsed.link || link,
     site,
     source: parsed.source || site,
@@ -508,6 +722,14 @@ export const SITE_LABELS = {
   linkedin: 'LinkedIn',
   greenhouse: 'Greenhouse',
   lever: 'Lever',
+  workday: 'Workday',
+  ashby: 'Ashby',
+  indeed: 'Indeed',
+  wellfound: 'Wellfound',
+  internshala: 'Internshala',
+  unstop: 'Unstop',
+  devpost: 'Devpost',
+  devfolio: 'Devfolio',
   jsonld: 'Job posting',
   opengraph: 'This page',
   generic: 'This page',

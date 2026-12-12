@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "FutureTracker Saver",
-  "version": "1.1.0",
-  "description": "Save job listings from LinkedIn, Greenhouse, Lever, and other pages to FutureTracker",
+  "version": "2.0.0",
+  "description": "Save and manage job, internship, and hackathon listings in FutureTracker",
+  "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApfGYzPfQaRSMaqmuGZbW52+EOzfivBbIvsNAUa/gajIZjxk66JD6pRnipQfJ19eMhUouEzKpUMcC8LN89QJkjWiR01AuFaRD8aIiG7gNKSJZKQIfEQ/MhOtU0p/3uPjlhA/llXu2INRQ+9g7RKsXM06kJO44ZGcNhciwID0okl2z0b1cF7QNpsGEprthOZzdhJzgsHG+bMp4rUJiHcIn/PY+DFz+0qwWxsz3hkX+uhV5jyzRjaQoyC4sK777/ehndsznWvDTSaIExjEcc8Zh9imHGFDFieeZqoH49VGYjacIXmHLduUy5bf/qDWfh1EdcjpWsCpWiPBX20wDNpnpEwIDAQAB",
   "action": {
     "default_title": "Save to FutureTracker",
@@ -12,7 +13,13 @@
     "default_path": "src/sidepanel/index.html"
   },
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
-  "permissions": ["activeTab", "storage", "scripting", "cookies", "sidePanel"],
+  "permissions": ["activeTab", "storage", "scripting", "cookies", "sidePanel", "contextMenus"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y" },
+      "description": "Open FutureTracker Saver"
+    }
+  },
   "host_permissions": [
     "https://futuretracker.online/*",
     "https://clerk.futuretracker.online/*",
@@ -20,7 +27,16 @@
     "https://futurestack-aeyn.onrender.com/*",
     "https://*.linkedin.com/*",
     "https://*.greenhouse.io/*",
-    "https://jobs.lever.co/*"
+    "https://jobs.lever.co/*",
+    "https://*.myworkdayjobs.com/*",
+    "https://jobs.ashbyhq.com/*",
+    "https://*.indeed.com/*",
+    "https://wellfound.com/*",
+    "https://internshala.com/*",
+    "https://unstop.com/*",
+    "https://*.devpost.com/*",
+    "https://devfolio.co/*",
+    "https://*.devfolio.co/*"
   ],
   "background": { "service_worker": "src/background.js", "type": "module" }
 }
