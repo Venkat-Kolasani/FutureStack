@@ -17,6 +17,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${SITE_URL}${PLACEMENT_PATH}/data.md`,
+      lastModified: new Date(DATA_CHECKED),
+      changeFrequency: 'monthly',
+      priority: 0.4,
+    },
+    {
       url: `${SITE_URL}/`,
       lastModified: siteLastMod,
       changeFrequency: 'weekly',

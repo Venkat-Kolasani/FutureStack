@@ -175,6 +175,22 @@ async function main() {
     if (!placements.body.includes('href="https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H"')) fail('placement report missing original Reddit source');
     if (!/02 \/ THE SELECTIONS<\/span><strong>446/.test(placements.body)) fail('placement total must exclude provisional HCL');
     if (!placements.body.includes('NOT FINAL · EXCLUDED FROM TOTALS')) fail('placement report missing provisional-count warning');
+    const placementTypes = landingStructuredData(placements.body).flat().map((block) => block['@type']);
+    for (const type of ['WebPage', 'Dataset', 'FAQPage', 'BreadcrumbList']) {
+      if (!placementTypes.includes(type)) fail(`placement report missing ${type} JSON-LD`);
+    }
+    if (!placements.body.includes('id="amazon"')) fail('placement report missing per-company anchors');
+    if (!placements.body.includes('type="text/markdown"')) fail('placement report missing Markdown alternate link');
+    const placementMd = await fetchUrl('/srm-ap-placements/data.md');
+    if (placementMd.status !== 200 || !(placementMd.headers.get('content-type') || '').includes('text/markdown')) fail(`placement Markdown status ${placementMd.status}`);
+    if (!placementMd.body.includes('| Company |') || !placementMd.body.includes('https://futuretracker.online')) fail('placement Markdown missing company table or FutureTracker link');
+    const placementCsv = await fetchUrl('/srm-ap-placements/data.csv');
+    if (placementCsv.status !== 200 || !placementCsv.body.startsWith('company,')) fail('placement CSV missing header');
+    const placementJson = JSON.parse((await fetchUrl('/srm-ap-placements/data.json')).body);
+    if (placementJson.summary?.selections_including_mass_hiring !== 446) fail('placement JSON total must exclude provisional HCL');
+    for (const [name, body] of Object.entries({ placementMd: placementMd.body, placementCsv: placementCsv.body })) {
+      if (/AP\d{11}/.test(body)) fail(`${name} must not contain registration numbers`);
+    }
     if (!landing.body.includes('/srm-ap-placements')) fail('homepage missing placement report link');
     if (/<a\b[^>]*href="[^"]*github\.com/i.test(landing.body)) fail('homepage should not show GitHub links');
     const socialImage = await fetch(`${BASE}/srm-ap-placements/share-image`);
@@ -252,6 +268,9 @@ async function main() {
     }
     if (!llms.body.includes('https://futuretracker.online/about')) {
       fail('llms.txt should cite /about without .html');
+    }
+    if (!llms.body.includes('https://futuretracker.online/srm-ap-placements/data.md')) {
+      fail('llms.txt should point agents to the placement data');
     }
 
     const llmsFull = await fetchUrl('/llms-full.txt');

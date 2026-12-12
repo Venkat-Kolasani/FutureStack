@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { FiArrowUpRight, FiSearch, FiX } from 'react-icons/fi';
 import { PLACEMENT_COMPANIES, countedSelections, highestCtc, selectionCount } from '@/content/placements';
+import { companySlug } from '@/content/placement-seo';
 import styles from './placements.module.css';
 
 const groups = ['All companies', 'Higher packages', 'Other companies', 'CTC undisclosed', 'Mass recruitment'];
@@ -52,7 +53,7 @@ export default function PlacementDirectory() {
       <table className={styles.table}>
         <caption className={styles.srOnly}>SRM AP 2027 company-wise selections, packages, and stipends. One student can appear under more than one company.</caption>
         <thead><tr><th scope="col">Company</th><th scope="col">Reported package / selections</th><th scope="col">Total selections</th></tr></thead>
-        <tbody>{companies.map((company) => <tr key={company.name}>
+        <tbody>{companies.map((company) => <tr key={company.name} id={companySlug(company.name)}>
           <th scope="row"><div className={styles.companyCell}><span className={styles.monogram} aria-hidden="true">{company.name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2)}</span><div>
             {company.website ? <a href={company.website} target="_blank" rel="noopener noreferrer">{company.name}<FiArrowUpRight aria-hidden="true" /><span className={styles.srOnly}> (company website, opens in a new tab)</span></a> : <span className={styles.companyName}>{company.name}</span>}
             <span className={styles.category}>{company.group}</span>
