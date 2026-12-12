@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyExtractedJob, joinBlocks, listingKey } from '../lib/extractJob.js';
+import { applyExtractedJob, detectCategory, detectSite, joinBlocks, listingKey } from '../lib/extractJob.js';
+import { appendPendingSelection } from '../lib/pageSelection.js';
 import { loadDraft } from '../lib/draft.js';
 import { createDraftPersistence } from '../lib/draftPersistence.js';
 import { extractFromTab, getActiveTab, getPageSelection } from '../lib/tab.js';
+import { MAX_DESCRIPTION, MAX_TITLE } from '../lib/opportunityFields.js';
 
 const EMPTY_FORM = {
   title: '',
@@ -15,12 +17,21 @@ const EMPTY_FORM = {
   category: 'internship',
   status: 'applied',
   campus_mode: '',
+  deadline: '',
+  applied_on: '',
+  notes: '',
 };
 
 const EMPTY_DIRTY = {
   title: false,
   description: false,
   link: false,
+  category: false,
+  deadline: false,
+  applied_on: false,
+  notes: false,
+  status: false,
+  campus_mode: false,
 };
 
 function emptyDirty() {
@@ -39,23 +50,46 @@ export function useListing() {
   const [metadataState, setMetadataState] = useState('loading');
   const [selectionMessage, setSelectionMessage] = useState('');
   const tabRef = useRef(null);
+  const dataTabRef = useRef(null);
   const dataRef = useRef(data);
   const dirtyRef = useRef(dirty);
   const windowIdRef = useRef(null);
   const generationRef = useRef(0);
+  const readingRef = useRef(false);
+  const selectionInFlightRef = useRef(false);
   const persistenceRef = useRef(null);
   if (!persistenceRef.current) {
     persistenceRef.current = createDraftPersistence();
   }
   const persistence = persistenceRef.current;
 
-  useEffect(() => {
-    dataRef.current = data;
-  }, [data]);
-
-  useEffect(() => {
-    dirtyRef.current = dirty;
-  }, [dirty]);
+  const consumeSelection = useCallback(async () => {
+    if (readingRef.current || selectionInFlightRef.current) return;
+    const active = tabRef.current;
+    const storage = chrome.storage.session;
+    if (!active || !storage) return;
+    selectionInFlightRef.current = true;
+    try {
+      const { ft_pending_selection: selection } = await storage.get('ft_pending_selection');
+      if (readingRef.current || !sameListing(active, tabRef.current)) return;
+      const addition = appendPendingSelection(active, dataRef.current, selection);
+      if (!addition) return;
+      const { next, field } = addition;
+      const nextDirty = { ...dirtyRef.current, [field]: true };
+      dataRef.current = next;
+      dirtyRef.current = nextDirty;
+      setData(next);
+      setDirty(nextDirty);
+      setSelectionMessage(field === 'notes' ? 'Added page selection to Notes.' : 'Added from the page selection.');
+      persistence.allowPersist();
+      persistence.persist(active, next, nextDirty);
+      await storage.remove('ft_pending_selection');
+    } catch (error) {
+      console.warn('FutureTracker: could not read the saved selection', error);
+    } finally {
+      selectionInFlightRef.current = false;
+    }
+  }, [persistence]);
 
   const loadListing = useCallback(async (nextTab) => {
     if (!nextTab?.id) {
@@ -65,7 +99,11 @@ export function useListing() {
 
     const generation = generationRef.current + 1;
     generationRef.current = generation;
-    const keepInMemory = sameListing(tabRef.current, nextTab);
+    const keepInMemory = sameListing(dataTabRef.current, nextTab);
+    if (!keepInMemory && sameListing(dataTabRef.current, tabRef.current)) {
+      persistence.persist(dataTabRef.current, dataRef.current, dirtyRef.current);
+    }
+    readingRef.current = true;
 
     tabRef.current = nextTab;
     setTab(nextTab);
@@ -86,24 +124,31 @@ export function useListing() {
       setDirty(restoredDirty);
       dataRef.current = restored;
       dirtyRef.current = restoredDirty;
+      dataTabRef.current = nextTab;
     }
 
     const extracted = await extractFromTab(nextTab.id);
     if (generation !== generationRef.current) return;
 
+    const link = extracted?.link || nextTab.url || dataRef.current.link;
+    const site = detectSite(link);
     const merged = applyExtractedJob(
       dataRef.current,
       {
         ...(extracted || {}),
-        link: extracted?.link || nextTab.url || dataRef.current.link,
+        link,
+        site,
+        category: extracted?.category || detectCategory(site, extracted?.title, link),
       },
       dirtyRef.current,
     );
     setData(merged);
     dataRef.current = merged;
     persistence.persist(nextTab, merged, dirtyRef.current);
+    readingRef.current = false;
     setMetadataState(extracted ? 'idle' : 'unread');
-  }, [persistence]);
+    consumeSelection();
+  }, [consumeSelection, persistence]);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,15 +178,22 @@ export function useListing() {
       }
     };
 
+    const onStorageChanged = (changes, areaName) => {
+      if (areaName === 'session' && changes.ft_pending_selection?.newValue) consumeSelection();
+    };
+
     chrome.tabs.onActivated.addListener(onActivated);
     chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.storage.onChanged.addListener(onStorageChanged);
 
     return () => {
       cancelled = true;
+      generationRef.current += 1;
       chrome.tabs.onActivated.removeListener(onActivated);
       chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.storage.onChanged.removeListener(onStorageChanged);
     };
-  }, [loadListing]);
+  }, [consumeSelection, loadListing]);
 
   useEffect(() => {
     if (!tab?.id || metadataState === 'loading') return undefined;
@@ -151,17 +203,13 @@ export function useListing() {
 
   function updateField(name, value) {
     persistence.allowPersist();
-    setData((prev) => {
-      const next = { ...prev, [name]: value };
-      dataRef.current = next;
-      return next;
-    });
+    const next = { ...dataRef.current, [name]: value };
+    dataRef.current = next;
+    setData(next);
     if (name in EMPTY_DIRTY) {
-      setDirty((prev) => {
-        const next = { ...prev, [name]: true };
-        dirtyRef.current = next;
-        return next;
-      });
+      const nextDirty = { ...dirtyRef.current, [name]: true };
+      dirtyRef.current = nextDirty;
+      setDirty(nextDirty);
     }
     setSelectionMessage('');
   }
@@ -174,15 +222,16 @@ export function useListing() {
     }
 
     const selected = (await getPageSelection(active.id)).trim();
+    if (!sameListing(active, tabRef.current)) return false;
     if (!selected) {
       setSelectionMessage('Select text on the page, then try again.');
       return false;
     }
 
     if (mode === 'append') {
-      updateField(field, joinBlocks(dataRef.current[field], selected));
+      updateField(field, joinBlocks(dataRef.current[field], selected).slice(0, MAX_DESCRIPTION));
     } else {
-      updateField(field, selected);
+      updateField(field, selected.slice(0, field === 'title' ? MAX_TITLE : MAX_DESCRIPTION));
     }
     setSelectionMessage('Added from the page selection.');
     return true;
@@ -194,8 +243,12 @@ export function useListing() {
     await loadListing(active);
   }
 
-  async function forgetDraft() {
-    await persistence.forget(tabRef.current || tab);
+  async function forgetDraft(savedTab, submittedDraft) {
+    if (!sameListing(tabRef.current, savedTab) || dataRef.current !== submittedDraft) return;
+    const nextDirty = emptyDirty();
+    dirtyRef.current = nextDirty;
+    setDirty(nextDirty);
+    await persistence.forget(savedTab);
   }
 
   return {

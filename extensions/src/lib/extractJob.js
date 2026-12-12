@@ -1,4 +1,5 @@
 import { elementToText, htmlToText, normalizeText } from './htmlToText.js';
+import { sanitizeDate, sanitizeLink } from './opportunityFields.js';
 
 export { htmlToText, normalizeText };
 
@@ -88,6 +89,74 @@ const LEVER_DESCRIPTION_SELECTORS = [
   '.content',
 ];
 
+const SITE_DOM = {
+  workday: {
+    title: ['[data-automation-id="jobPostingHeader"]'],
+    description: ['[data-automation-id="jobPostingDescription"]'],
+    location: ['[data-automation-id="locations"] dd', '[data-automation-id="locations"]'],
+    deadline: ['[data-automation-id="endDate"]'],
+  },
+  ashby: {
+    title: ['.ashby-job-posting-heading'],
+    description: ['.ashby-job-posting-description', '[class*="_description_"]'],
+    location: ['.ashby-job-posting-location'],
+  },
+  indeed: {
+    title: ['[data-testid="jobsearch-JobInfoHeader-title"]', '.jobsearch-JobInfoHeader-title'],
+    description: ['#jobDescriptionText'],
+    company: ['[data-testid="inlineHeader-companyName"]', '[data-testid="company-name"]'],
+    location: ['[data-testid="inlineHeader-companyLocation"]', '[data-testid="job-location"]'],
+  },
+  wellfound: {
+    title: ['[data-test="JobPageTitle"]', 'h1[data-test="StartupJobTitle"]'],
+    description: ['[data-test="JobDescription"]', '[class*="JobDescription"]', '#job-description'],
+    company: ['[data-test="StartupName"]'],
+    location: ['[data-test="JobLocation"]'],
+  },
+  internshala: {
+    title: ['.profile h1', '.profile'],
+    description: ['.internship_details', '.internship_details_container .text-container'],
+    company: ['.company_name', '.company-name'],
+    location: ['#location_names'],
+    deadline: ['.apply_by .item_body', '.apply_by'],
+  },
+  unstop: {
+    title: ['.opportunity-title', '.opp-name'],
+    description: ['#details', '.opp-description', '.opportunity-description'],
+    company: ['.organiser-name', '.organization-name'],
+    location: ['.venue'],
+    deadline: ['.registration-deadline', '.register-deadline'],
+  },
+  devpost: {
+    title: ['#challenge-title'],
+    description: ['#challenge-description', '#overview'],
+    company: ['#challenge-host', '.challenge-host'],
+    location: ['.challenge-location'],
+    deadline: ['.submission-deadline', '.submission-period time:last-of-type'],
+  },
+  devfolio: {
+    title: ['[data-testid="hackathon-title"]'],
+    description: ['#overview', '#about', '[data-testid="hackathon-description"]'],
+    company: ['[data-testid="hackathon-organizer"]'],
+    location: ['[data-testid="hackathon-location"]'],
+    deadline: ['[data-testid="application-deadline"]'],
+  },
+};
+
+const SITE_DOMAINS = {
+  linkedin: ['linkedin.com'],
+  greenhouse: ['greenhouse.io'],
+  lever: ['lever.co'],
+  workday: ['myworkdayjobs.com'],
+  ashby: ['ashbyhq.com'],
+  indeed: ['indeed.com'],
+  wellfound: ['wellfound.com', 'angel.co'],
+  internshala: ['internshala.com'],
+  unstop: ['unstop.com'],
+  devpost: ['devpost.com'],
+  devfolio: ['devfolio.co'],
+};
+
 function asArray(value) {
   if (value == null) return [];
   return Array.isArray(value) ? value : [value];
@@ -158,6 +227,7 @@ export function readJsonLdJobPosting(documentObject) {
     description: htmlToText(posting.description || '', doc),
     company: organizationName(posting.hiringOrganization),
     location: locationFromJobPosting(posting),
+    deadline: normalizeDeadline(posting.validThrough),
     source: 'jsonld',
   };
 }
@@ -185,11 +255,10 @@ export function composeTitle(title, company) {
 
 export function detectSite(href) {
   try {
-    const host = new URL(href).hostname.replace(/^www\./, '');
-    if (host === 'linkedin.com' || host.endsWith('.linkedin.com')) return 'linkedin';
-    if (host === 'greenhouse.io' || host.endsWith('.greenhouse.io')) return 'greenhouse';
-    if (host === 'jobs.lever.co' || host.endsWith('.lever.co')) return 'lever';
-    return 'generic';
+    const host = new URL(href).hostname;
+    return Object.keys(SITE_DOMAINS).find((site) =>
+      SITE_DOMAINS[site].some((domain) => host === domain || host.endsWith(`.${domain}`)),
+    ) || 'generic';
   } catch {
     return 'generic';
   }
@@ -386,6 +455,76 @@ function extractGeneric(documentObject, locationObject, jsonLd) {
   };
 }
 
+function extractBoard(documentObject, locationObject, jsonLd, site) {
+  const selectors = SITE_DOM[site];
+  const og = extractOpenGraph(documentObject, locationObject);
+  const domTitle = firstText(documentObject, [...selectors.title, 'h1']);
+  const domDescription = firstDescription(documentObject, selectors.description);
+  const description = coalesceField([jsonLd?.description, domDescription, og.description], isWeakDescription);
+  return {
+    title: coalesceField([jsonLd?.title, domTitle, og.title], isWeakTitle),
+    description,
+    company: jsonLd?.company
+      || firstText(documentObject, selectors.company || [])
+      || companyFromDocumentTitle(documentObject)
+      || (site === 'ashby' ? companyFromPath(locationObject?.href, 0) : ''),
+    location: jsonLd?.location || firstText(documentObject, selectors.location || []),
+    source: description === jsonLd?.description || (!description && jsonLd?.title)
+      ? 'jsonld'
+      : domDescription || domTitle ? site : 'opengraph',
+  };
+}
+
+function normalizeDeadline(value) {
+  const text = normalizeText(value);
+  const iso = sanitizeDate(text);
+  if (iso) return iso.slice(0, 10);
+  const month = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+  const dates = text.match(new RegExp(`\\b(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)?\\s+${month}[,\\s]+\\d{4}|${month}\\s+\\d{1,2}(?:st|nd|rd|th)?[,\\s]+\\d{4})\\b`, 'gi'));
+  if (dates?.length !== 1) return '';
+  const [date] = dates;
+  if (/^\d{4}-/.test(date)) return sanitizeDate(date) || '';
+  const timestamp = Date.parse(`${date.replace(/(\d)(st|nd|rd|th)\b/gi, '$1')} UTC`);
+  if (!Number.isFinite(timestamp)) return '';
+  const parsed = new Date(timestamp);
+  return parsed.getUTCDate() === Number(date.match(/\b\d{1,2}(?!\d)/)?.[0])
+    ? parsed.toISOString().slice(0, 10)
+    : '';
+}
+
+function readDeadline(root, site) {
+  for (const name of ['validThrough', 'applicationDeadline', 'submissionDeadline', 'deadline']) {
+    const deadline = normalizeDeadline(readMeta(root, name));
+    if (deadline) return deadline;
+  }
+  for (const selector of [
+    '[itemprop="validThrough"]',
+    '[data-deadline]',
+    ...(SITE_DOM[site]?.deadline || []),
+    '.application-deadline time',
+    '.application-deadline',
+    '.deadline time',
+  ]) {
+    const node = root?.querySelector?.(selector);
+    const deadline = normalizeDeadline(node?.getAttribute?.('datetime') || node?.getAttribute?.('content')
+      || node?.getAttribute?.('data-deadline') || node?.textContent);
+    if (deadline) return deadline;
+  }
+  return '';
+}
+
+export function detectCategory(site, title, url) {
+  if (site === 'devpost' || site === 'devfolio') return 'hackathon';
+  let listing = '';
+  try {
+    const parsed = new URL(url);
+    listing = `${decodeURIComponent(parsed.pathname)} ${parsed.searchParams.get('category') || ''}`;
+  } catch {
+    // Ignore malformed URLs.
+  }
+  return /\bhackathons?\b/i.test(`${title || ''} ${listing}`) ? 'hackathon' : 'internship';
+}
+
 export function isWeakParse(job) {
   if (!job) return true;
   if (isWeakTitle(job.title)) return true;
@@ -398,6 +537,8 @@ export function applyExtractedJob(prev, extracted, dirty = {}) {
   if (!dirty.title && extracted?.title) next.title = extracted.title;
   if (!dirty.description && extracted?.description) next.description = extracted.description;
   if (!dirty.link && extracted?.link) next.link = extracted.link;
+  if (!dirty.deadline && extracted?.deadline !== undefined) next.deadline = extracted.deadline;
+  if (!dirty.category && extracted?.category) next.category = extracted.category;
   next.company = extracted?.company || prev.company || '';
   next.location = extracted?.location || prev.location || '';
   next.site = extracted?.site || prev.site || '';
@@ -440,13 +581,26 @@ export function listingKey(url) {
         params.delete(key);
       }
     }
+    params.sort();
     const query = params.toString();
+    const path = parsed.pathname.replace(/\/+$/, '') || '/';
     return query
-      ? `${parsed.origin}${parsed.pathname}?${query}`
-      : `${parsed.origin}${parsed.pathname}`;
+      ? `${parsed.origin}${path}?${query}`
+      : `${parsed.origin}${path}`;
   } catch {
     return url || 'unknown';
   }
+}
+
+export function findDuplicateOpportunity(opportunities, link, title) {
+  const key = sanitizeLink(link) ? listingKey(link) : null;
+  const normalizedTitle = normalizeText(title).toLowerCase();
+  const items = opportunities || [];
+  return (key && items.find((item) => sanitizeLink(item?.link) && listingKey(item.link) === key))
+    || (normalizedTitle && items.find((item) =>
+      item && (!key || !sanitizeLink(item.link)) && normalizeText(item.title).toLowerCase() === normalizedTitle,
+    ))
+    || null;
 }
 
 export function extractJob(documentObject = document, locationObject = window.location) {
@@ -458,6 +612,7 @@ export function extractJob(documentObject = document, locationObject = window.lo
   if (site === 'linkedin') parsed = extractLinkedIn(documentObject, locationObject, jsonLd);
   else if (site === 'greenhouse') parsed = extractGreenhouse(documentObject, locationObject, jsonLd);
   else if (site === 'lever') parsed = extractLever(documentObject, locationObject, jsonLd);
+  else if (SITE_DOM[site]) parsed = extractBoard(documentObject, locationObject, jsonLd, site);
   else parsed = extractGeneric(documentObject, locationObject, jsonLd);
 
   const title = composeTitle(parsed.title, parsed.company);
@@ -468,6 +623,8 @@ export function extractJob(documentObject = document, locationObject = window.lo
     ...parsed,
     title,
     description,
+    deadline: jsonLd?.deadline || readDeadline(documentObject, site),
+    category: detectCategory(site, parsed.title, link),
     link: parsed.link || link,
     site,
     source: parsed.source || site,
@@ -508,6 +665,14 @@ export const SITE_LABELS = {
   linkedin: 'LinkedIn',
   greenhouse: 'Greenhouse',
   lever: 'Lever',
+  workday: 'Workday',
+  ashby: 'Ashby',
+  indeed: 'Indeed',
+  wellfound: 'Wellfound',
+  internshala: 'Internshala',
+  unstop: 'Unstop',
+  devpost: 'Devpost',
+  devfolio: 'Devfolio',
   jsonld: 'Job posting',
   opengraph: 'This page',
   generic: 'This page',

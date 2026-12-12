@@ -1,26 +1,44 @@
 :root {
-  color-scheme: dark;
-  --bg: #0a0a0a;
-  --surface: #111111;
-  --surface-hover: #161616;
-  --border: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --text: #f9fafb;
-  --text-secondary: #d1d5db;
-  --text-muted: #9ca3af;
-  --text-subtle: #6b7280;
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --surface: #fff;
+  --surface-hover: #edf1f8;
+  --border: #d8e0ed;
+  --border-strong: #8997ad;
+  --text: #111c30;
+  --text-secondary: #30405b;
+  --text-muted: #475975;
+  --text-subtle: #586883;
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --primary-soft: rgba(37, 99, 235, 0.14);
-  --success: #4ade80;
+  --success: #146238;
   --success-bg: rgba(34, 197, 94, 0.12);
-  --error: #f87171;
+  --error: #a62129;
   --error-bg: rgba(248, 113, 113, 0.12);
-  --hint: #93c5fd;
+  --hint: #19469b;
   --hint-bg: rgba(37, 99, 235, 0.12);
   --radius: 8px;
   --radius-sm: 6px;
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #10141d;
+    --surface: #181f2b;
+    --surface-hover: #202b3b;
+    --border: #354155;
+    --border-strong: #64758f;
+    --text: #f5f8ff;
+    --text-secondary: #dce4f2;
+    --text-muted: #aebdd3;
+    --text-subtle: #a2b1c7;
+    --success: #4ade80;
+    --error: #fca5a5;
+    --hint: #a6ceff;
+  }
 }
 
 *,
@@ -73,8 +91,8 @@ body {
   width: 28px;
   height: 28px;
   border-radius: var(--radius-sm);
-  background: #fff;
-  color: #111827;
+  background: var(--primary);
+  color: white;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -112,7 +130,7 @@ body {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--primary-soft);
-  color: #93c5fd;
+  color: var(--hint);
   font-size: 11px;
   font-weight: 600;
 }
@@ -181,8 +199,21 @@ body {
 
 .detected-meta {
   margin: 0;
-  font-size: 12px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
   color: var(--text-muted);
+}
+
+.detected-meta li {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
 }
 
 .field {
@@ -300,8 +331,8 @@ fieldset.field legend {
 }
 
 .field-select option {
-  background: #111111;
-  color: #f9fafb;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .segmented {
@@ -338,7 +369,7 @@ fieldset.field legend {
 .segment[aria-pressed='true'],
 .segment.is-active {
   background: var(--primary-soft);
-  color: #93c5fd;
+  color: var(--hint);
 }
 
 .segment:focus-visible {
@@ -350,6 +381,82 @@ fieldset.field legend {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.view-container:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-nav { margin-top: 12px; }
+
+.count-badge {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.date-row input:disabled { opacity: 0.72; }
+
+.notes-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+
+.notes-section summary { cursor: pointer; }
+.notes-section .field { margin-top: 8px; }
+.notes-section .char-count { align-self: flex-end; }
+.notes-section .field-textarea { min-height: 96px; }
+
+.secondary-actions, .filter-row, .card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.secondary-actions .btn { flex: 1 1 auto; width: auto; min-height: 36px; }
+
+.saved-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-row .segment {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+.saved-card {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.saved-card p, .status p { margin: 0 0 6px; }
+.saved-card h2 { margin: 0 0 10px; font-size: 14px; overflow-wrap: anywhere; }
+.saved-card .field-select { width: auto; }
+.saved-card .field-error { margin: 8px 0 0; }
+.saved-main > a { align-self: flex-start; }
+
+.panel :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--hint);
+  outline-offset: 2px;
 }
 
 .btn,

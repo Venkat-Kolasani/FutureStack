@@ -8,6 +8,7 @@ import {
   composeTitle,
   detectSite,
   extractJob,
+  findDuplicateOpportunity,
   getPageMetadata,
   htmlToText,
   isWeakParse,
@@ -30,7 +31,85 @@ describe('detectSite', () => {
     expect(detectSite('https://boards.greenhouse.io/stripe/jobs/1')).toBe('greenhouse');
     expect(detectSite('https://job-boards.greenhouse.io/acme/jobs/1')).toBe('greenhouse');
     expect(detectSite('https://jobs.lever.co/notion/abc')).toBe('lever');
-    expect(detectSite('https://internshala.com/internship/detail/x')).toBe('generic');
+    expect(detectSite('https://internshala.com/internship/detail/x')).toBe('internshala');
+  });
+});
+
+describe('additional listing sites', () => {
+  const body = 'Build a working prototype alongside an interdisciplinary team. See the full eligibility requirements and application steps.';
+  test.each([
+    ['workday', 'https://acme.wd5.myworkdayjobs.com/en-US/careers/job/Engineer', '<h2 data-automation-id="jobPostingHeader">Entry-level engineer</h2>', 'data-automation-id="jobPostingDescription"', 'internship'],
+    ['ashby', 'https://jobs.ashbyhq.com/acme/job', '<h2 class="ashby-job-posting-heading">Entry-level engineer</h2>', 'class="ashby-job-posting-description"', 'internship'],
+    ['indeed', 'https://www.indeed.com/viewjob?jk=one', '<h2 data-testid="jobsearch-JobInfoHeader-title">Entry-level engineer</h2>', 'id="jobDescriptionText"', 'internship'],
+    ['wellfound', 'https://wellfound.com/jobs/123-engineer', '<h2 data-test="JobPageTitle">Entry-level engineer</h2>', 'data-test="JobDescription"', 'internship'],
+    ['internshala', 'https://internshala.com/internship/detail/engineer', '<div class="profile"><h1>Entry-level engineer</h1></div>', 'class="internship_details"', 'internship'],
+    ['unstop', 'https://unstop.com/hackathons/build-together-123', '<h2 class="opportunity-title">Build Together</h2>', 'id="details"', 'hackathon'],
+    ['devpost', 'https://build-together.devpost.com/', '<h2 id="challenge-title">Build Together</h2>', 'id="challenge-description"', 'hackathon'],
+    ['devfolio', 'https://build-together.devfolio.co/', '<h2 data-testid="hackathon-title">Build Together</h2>', 'id="about"', 'hackathon'],
+  ])('extracts %s title and body from listing-specific DOM', (site, url, heading, attributes, category) => {
+    const { document } = parseHTML(`<html><head><title>Board</title></head><body>
+      ${heading}<section ${attributes}><p>${body}</p></section></body></html>`);
+    expect(extractJob(document, new URL(url))).toMatchObject({
+      site, source: site, title: category === 'hackathon' ? 'Build Together' : expect.stringContaining('Entry-level engineer'),
+      description: body, category, deadline: '',
+    });
+  });
+
+  test('recognizes Ashby and AngelList aliases but not suffix lookalikes', () => {
+    expect(detectSite('https://careers.ashbyhq.com/acme')).toBe('ashby');
+    expect(detectSite('https://angel.co/jobs/123')).toBe('wellfound');
+    expect(detectSite('https://notdevpost.com')).toBe('generic');
+    expect(detectSite('not a URL')).toBe('generic');
+  });
+
+  test.each([
+    ['https://unstop.com/competitions/build', 'Build Together Hackathon', 'hackathon'],
+    ['https://unstop.com/internships/build', 'Research Intern', 'internship'],
+    ['https://example.com/events/summer-hackathon', 'Build Together', 'hackathon'],
+    ['https://example.com/jobs/1?utm_campaign=hackathons', 'Software Intern', 'internship'],
+  ])('uses listing signals to categorize %s', (url, title, category) => {
+    const { document } = parseHTML(`<html><body><h1>${title}</h1></body></html>`);
+    expect(extractJob(document, new URL(url)).category).toBe(category);
+  });
+
+  test('uses the calendar date from JSON-LD validThrough, before a DOM fallback', () => {
+    const { document } = parseHTML(`<html><head><script type="application/ld+json">
+      {"@type":"JobPosting","title":"Engineer","validThrough":"2028-03-01T00:01:00+05:30"}
+      </script><meta name="deadline" content="2028-03-03"></head></html>`);
+    const job = extractJob(document, new URL('https://acme.wd5.myworkdayjobs.com/job/1'));
+    expect(job.deadline).toBe('2028-03-01');
+    expect(applyExtractedJob({}, job)).toMatchObject({ deadline: '2028-03-01', category: 'internship' });
+    expect(applyExtractedJob({ deadline: '', category: 'hackathon' }, job, { deadline: true, category: true }))
+      .toMatchObject({ deadline: '', category: 'hackathon' });
+  });
+
+  test.each([
+    ['<time data-deadline datetime="2028-02-29">February 29</time>', '2028-02-29'],
+    ['<p class="registration-deadline">Apply by 19 Aug 2028, 5pm</p>', '2028-08-19'],
+    ['<meta name="applicationDeadline" content="2028-08-19">', '2028-08-19'],
+    ['<p class="registration-deadline">February 31, 2028</p>', ''],
+    ['<p class="registration-deadline">Aug 14 – Aug 19, 2028</p>', '2028-08-19'],
+    ['<p class="registration-deadline">2028-02-14 to 2028-02-19</p>', ''],
+  ])('extracts only a date from a deadline field: %s', (html, deadline) => {
+    const { document } = parseHTML(`<html><body>${html}</body></html>`);
+    expect(extractJob(document, new URL('https://unstop.com/hackathons/build')).deadline).toBe(deadline);
+  });
+});
+
+describe('findDuplicateOpportunity', () => {
+  const first = { title: 'Engineer', link: 'https://example.com/jobs/?jk=one&lang=en&utm_source=list#menu' };
+  const second = { title: 'Engineer', link: 'https://example.com/jobs?jk=two&lang=en' };
+  const noLink = { title: 'Campus Drive', link: null };
+
+  test('ignores tracking, fragments, and query ordering but keeps listing identifiers', () => {
+    expect(findDuplicateOpportunity([second, first], 'https://example.com/jobs?lang=en&jk=one', 'New title')).toBe(first);
+    expect(findDuplicateOpportunity([first, second], 'https://example.com/jobs?lang=en&jk=three', 'Engineer')).toBeNull();
+  });
+
+  test('falls back to title if a comparable link is absent', () => {
+    expect(findDuplicateOpportunity([noLink], 'https://example.com/campus', ' campus  drive ')).toBe(noLink);
+    expect(findDuplicateOpportunity([first], '', ' Engineer ')).toBe(first);
+    expect(findDuplicateOpportunity([], '', '')).toBeNull();
   });
 });
 
@@ -118,7 +197,7 @@ describe('Lever extraction', () => {
 });
 
 describe('generic Open Graph fallback', () => {
-  const url = { href: 'https://internshala.com/internship/detail/example' };
+  const url = { href: 'https://example.com/jobs/detail/example' };
 
   test('returns og:title when present', () => {
     const job = loadJob('generic-og.html', url.href);

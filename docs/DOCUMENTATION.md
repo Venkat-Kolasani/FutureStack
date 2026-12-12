@@ -32,7 +32,7 @@ Career applications are fragmented across job boards, messages, spreadsheets, do
 ### Primary user flow
 
 1. A user signs in with Clerk.
-2. They can add an internship or hackathon directly, or use the Chrome MV3 side-panel extension to prefill title, description, and link from LinkedIn, Greenhouse, Lever, or generic job pages before saving. The panel stays open so missing fields can be filled from page selection or paste.
+2. They can add an internship or hackathon directly, or use the Chrome MV3 side panel to prefill a listing, add selected page text, and save or update it. The Saved view searches and filters recent entries and can update their status without leaving the listing.
 3. The dashboard, calendar, list, and Kanban board present the same opportunity data in different task-oriented views.
 4. For an internship, the user can add interview rounds and preparation material. Round outcomes synchronize the parent opportunity status.
 5. The user uploads or links a resume/cover letter, receives client-side ATS-style feedback for supported files, and assigns documents to applications.
@@ -46,7 +46,7 @@ The public `/srm-ap-placements` acquisition page presents a static SRM AP 2027 p
 | Capability | Current state | Important interview detail |
 | --- | --- | --- |
 | Opportunity CRUD, dashboard, calendar, reports, analytics | Available in the current release | Internships support `campus_mode` (on/off campus) in the API and UI filters. The active-events migration uses `applied_on` for internships and reserves active `deadline` behavior for hackathon submissions; all mutations go through the Express API. |
-| Chrome MV3 opportunity saver | Implemented, configuration-gated | The side panel (not a toolbar popup) injects site-aware extraction for LinkedIn, Greenhouse (`job-boards` DOM and legacy JSON-LD), and Lever, with Open Graph fallbacks. Users can append selected page text or paste while the panel stays open. Production host permissions pin `https://futurestack-aeyn.onrender.com`; localhost origins are merged from `manifest.development.json` only for `npm run build:dev`. It obtains a Clerk token through the extension sync host and posts through the supported legacy `POST /api/opportunities` compatibility mount. Manual loading plus Clerk allowed-origin and CORS configuration remain deployment steps. |
+| Chrome MV3 opportunity saver | Implemented, configuration-gated | Saver v2 uses site-aware extraction for LinkedIn, Greenhouse, Lever, Workday, Ashby, Indeed, Wellfound, Internshala, Unstop, Devpost, and Devfolio, with JSON-LD and Open Graph fallbacks. The panel supports browser shortcuts, right-click selection capture, per-listing session drafts, duplicate detection, and recent saved items with inline status updates. It obtains a Clerk token via the extension sync host and uses authenticated `GET/POST /api/v1/opportunities` and `PATCH /api/v1/opportunities/:id`. Production host permissions pin `https://futurestack-aeyn.onrender.com`; localhost permissions are only merged in development. Chrome 116+, manual loading, Clerk allowed-origin setup, and CORS configuration are required. |
 | Light and dark theme | Available | Theme preference is managed in React context and applied to Clerk appearance as well as app UI. |
 | Interview rounds and preparation | Available | Rounds are internship-only, synchronize derived parent fields server-side, and can hold an optional scheduled date/time. |
 | Documents and ATS hints | Available | ATS analysis is rule-based and runs in the browser; it is not an official ATS score. |
@@ -516,7 +516,7 @@ The public endpoint returns only the snapshot after token/passcode checks. This 
 
 ### Tests that exist
 
-The repository includes frontend tests for route/render behavior and pure helpers such as date, opportunity, and ATS scoring utilities. The Chrome extension has parser tests for LinkedIn, Greenhouse, Lever, JSON-LD, and Open Graph fallbacks, plus a production build. Backend tests cover health, opportunities, analytics, documents, interview prep, rounds, share links, hackathon collaboration, progress logging, notifications and notification preferences, the internal job dispatcher, auth, validation middleware, round synchronization, reminder jobs and email delivery, AI key vault behavior, resume-agent logic, and GitHub enrichment.
+The repository includes frontend tests for route/render behavior and pure helpers such as date, opportunity, and ATS scoring utilities. The Chrome extension tests DOM and structured-data extraction, deadline parsing, duplicate matching, draft persistence, manifest permissions, and the v1 API contract with mocked responses; it also has a production build. Backend tests cover health, opportunities, analytics, documents, interview prep, rounds, share links, hackathon collaboration, progress logging, notifications and notification preferences, the internal job dispatcher, auth, validation middleware, round synchronization, reminder jobs and email delivery, AI key vault behavior, resume-agent logic, and GitHub enrichment.
 
 Before a release or PR, the standard checks are:
 
