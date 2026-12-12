@@ -34,7 +34,7 @@ function SavedCard({ item, changeStatus }) {
   return (
     <li className="saved-card">
       <article>
-        <p className="field-label">{item.category === 'hackathon' ? 'Hackathon' : 'Internship'}</p>
+        <p className="field-label category-badge">{item.category === 'hackathon' ? 'Hackathon' : 'Internship'}</p>
         <h2>
           {link ? <a className="saved-title-link" href={link} target="_blank" rel="noreferrer">{item.title}</a> : item.title}
         </h2>
