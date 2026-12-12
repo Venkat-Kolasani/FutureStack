@@ -85,14 +85,24 @@ describe('additional listing sites', () => {
 
   test.each([
     ['<time data-deadline datetime="2028-02-29">February 29</time>', '2028-02-29'],
-    ['<p class="registration-deadline">Apply by 19 Aug 2028, 5pm</p>', '2028-08-19'],
-    ['<meta name="applicationDeadline" content="2028-08-19">', '2028-08-19'],
-    ['<p class="registration-deadline">February 31, 2028</p>', ''],
-    ['<p class="registration-deadline">Aug 14 – Aug 19, 2028</p>', '2028-08-19'],
-    ['<p class="registration-deadline">2028-02-14 to 2028-02-19</p>', ''],
+    ['<p class="submission-deadline">Submit by 19 Aug 2028, 5pm</p>', '2028-08-19'],
+    ['<meta name="submissionDeadline" content="2028-08-19">', '2028-08-19'],
+    ['<p class="submission-deadline">February 31, 2028</p>', ''],
+    ['<p class="submission-deadline">Aug 14 – Aug 19, 2028</p>', '2028-08-19'],
+    ['<p class="submission-deadline">2028-02-14 to 2028-02-19</p>', ''],
+    ['<p class="registration-deadline">Apply by 19 Aug 2028, 5pm</p>', ''],
+    ['<div class="registration-deadline"><time data-deadline datetime="2028-08-19"></time></div>', ''],
+    ['<meta name="applicationDeadline" content="2028-08-19">', ''],
+    ['<meta name="applicationDeadline" content="2028-08-19"><meta name="submissionDeadline" content="2028-09-08">', '2028-09-08'],
+    ['<meta name="deadline" content="2028-08-19"><p class="submission-deadline">Submit by 8 Sep 2028</p>', '2028-09-08'],
   ])('extracts only a date from a deadline field: %s', (html, deadline) => {
     const { document } = parseHTML(`<html><body>${html}</body></html>`);
     expect(extractJob(document, new URL('https://unstop.com/hackathons/build')).deadline).toBe(deadline);
+  });
+
+  test('still reads application-deadline metadata on internship listings', () => {
+    const { document } = parseHTML('<meta name="applicationDeadline" content="2028-08-19">');
+    expect(extractJob(document, new URL('https://unstop.com/internships/build')).deadline).toBe('2028-08-19');
   });
 });
 

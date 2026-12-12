@@ -125,7 +125,7 @@ const SITE_DOM = {
     description: ['#details', '.opp-description', '.opportunity-description'],
     company: ['.organiser-name', '.organization-name'],
     location: ['.venue'],
-    deadline: ['.registration-deadline', '.register-deadline'],
+    deadline: ['.submission-deadline time', '.submission-deadline'],
   },
   devpost: {
     title: ['#challenge-title'],
@@ -492,23 +492,37 @@ function normalizeDeadline(value) {
     : '';
 }
 
-function readDeadline(root, site) {
-  for (const name of ['validThrough', 'applicationDeadline', 'submissionDeadline', 'deadline']) {
-    const deadline = normalizeDeadline(readMeta(root, name));
-    if (deadline) return deadline;
-  }
-  for (const selector of [
-    '[itemprop="validThrough"]',
-    '[data-deadline]',
-    ...(SITE_DOM[site]?.deadline || []),
-    '.application-deadline time',
-    '.application-deadline',
-    '.deadline time',
-  ]) {
-    const node = root?.querySelector?.(selector);
-    const deadline = normalizeDeadline(node?.getAttribute?.('datetime') || node?.getAttribute?.('content')
-      || node?.getAttribute?.('data-deadline') || node?.textContent);
-    if (deadline) return deadline;
+function readDeadline(root, site, category) {
+  const fields = [
+    ['meta', 'validThrough'],
+    ['node', '[itemprop="validThrough"]'],
+    ['meta', 'submissionDeadline'],
+    ['node', '.submission-deadline time'],
+    ['node', '.submission-deadline'],
+    ...(SITE_DOM[site]?.deadline || []).map((selector) => ['node', selector]),
+    ...(category === 'hackathon' ? [] : [
+      ['meta', 'applicationDeadline'],
+      ['node', '.application-deadline time'],
+      ['node', '.application-deadline'],
+    ]),
+    ['meta', 'deadline'],
+    ['node', '[data-deadline]'],
+    ['node', '.deadline time'],
+  ];
+  for (const [kind, name] of fields) {
+    if (kind === 'meta') {
+      const deadline = normalizeDeadline(readMeta(root, name));
+      if (deadline) return deadline;
+      continue;
+    }
+    const nodes = root?.querySelectorAll?.(name) || [root?.querySelector?.(name)];
+    for (const node of nodes) {
+      if (node?.closest?.('.registration-deadline, .register-deadline')
+        || /\b(?:registration|register|sign[ -]up)\b/i.test(node?.closest?.('label, .deadline')?.textContent || node?.textContent || '')) continue;
+      const deadline = normalizeDeadline(node?.getAttribute?.('datetime') || node?.getAttribute?.('content')
+        || node?.getAttribute?.('data-deadline') || node?.textContent);
+      if (deadline) return deadline;
+    }
   }
   return '';
 }
@@ -617,14 +631,15 @@ export function extractJob(documentObject = document, locationObject = window.lo
 
   const title = composeTitle(parsed.title, parsed.company);
   const description = normalizeText(parsed.description);
+  const category = detectCategory(site, parsed.title, link);
 
   return {
     ...emptyJob(link, site),
     ...parsed,
     title,
     description,
-    deadline: jsonLd?.deadline || readDeadline(documentObject, site),
-    category: detectCategory(site, parsed.title, link),
+    deadline: jsonLd?.deadline || readDeadline(documentObject, site, category),
+    category,
     link: parsed.link || link,
     site,
     source: parsed.source || site,
