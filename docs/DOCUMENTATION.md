@@ -8,7 +8,7 @@ This is the single, interview-focused source of truth for FutureTracker. It expl
 
 **FutureTracker is a full-stack career-application workspace for students and early-career professionals.** It lets a user manage internships and hackathons, capture a listing from the current browser tab with a Chrome extension, track deadlines on a calendar and Kanban board, record multi-round interviews, prepare for interviews, manage application documents, view analytics, collaborate on hackathons, and selectively share a read-only progress snapshot.
 
-The application is a Next.js 15 App Router frontend with server-rendered marketing pages, backed by an Express API. Clerk handles identity; the API validates Clerk JWTs and enforces user ownership; Supabase provides PostgreSQL, storage, and limited realtime refreshes. I chose an API boundary rather than frontend database CRUD so authentication, validation, business rules, and sensitive operations are centralized. The design is intentionally modular: each domain has a route module, validation schemas, focused UI components, migration SQL, and tests.
+The application is a Next.js 15 App Router frontend with server-rendered marketing pages, backed by an Express API. Clerk handles identity; the API authenticates Clerk sessions or personal access tokens and enforces user ownership; Supabase provides PostgreSQL, storage, and limited realtime refreshes. I chose an API boundary rather than frontend database CRUD so authentication, validation, business rules, and sensitive operations are centralized. The design is intentionally modular: each domain has a route module, validation schemas, focused UI components, migration SQL, and tests.
 
 The most important engineering trade-offs are:
 
@@ -507,10 +507,20 @@ The public endpoint returns only the snapshot after token/passcode checks. This 
 
 | Interviewer question | Strong answer |
 | --- | --- |
-| “Can one user read another user's opportunities?” | The API derives the user from a verified Clerk JWT and filters every service-role query by that internal user ID. RLS is a second layer. I would add authorization tests for every route and audit new queries in review. |
+| “Can one user read another user's opportunities?” | The API resolves the internal user ID from a verified Clerk JWT or active personal access token and filters opportunity queries by that ID. RLS restricts direct table access; service-role queries still require explicit ownership predicates. |
 | “What if a share URL leaks?” | It grants only the selected snapshot and fields, not account access. The owner can revoke it; it can expire; an optional passcode adds a second secret. For sensitive enterprise use, I would add access logs, stronger passcode policy, recipient identity, and short-lived signed access. |
 | “How do you protect BYOK keys?” | Encrypt with AES-256-GCM on the server, retain IV/auth tag separately, never return the raw key, and prefer a dedicated encryption secret. At scale, use a cloud KMS envelope-encryption design and rotate keys. |
 | “What happens when Supabase is down?” | Auth bootstrap recognizes network/database failures and returns 503 rather than incorrectly reporting a bad session. Health/dependency endpoints surface degraded state. The client shows a temporary-service error. |
+
+### Personal access tokens for agents
+
+Clerk sessions can create a token with `POST /api/v1/api-keys` (`name`, optional positive integer `expiresInDays`), list metadata with `GET /api/v1/api-keys`, and revoke a token with `DELETE /api/v1/api-keys/:id`. The raw token appears only in the create response. Store it in the agent's secret store; the database stores its SHA-256 digest and a display prefix. Without an expiry, the token remains valid until revoked. To rotate it, create a replacement, update the agent, then revoke the old key.
+
+Send the token in `Authorization: Bearer <token>` or `X-API-Key: <token>` to routes that use `requireAuth`. A Bearer credential takes precedence when both headers are sent. The API limits PAT authentication attempts to 60 per minute per IP before database lookup. Tokens inherit their owner's workspace permissions; the stored `all` scope does not provide fine-grained access control. Key management and dead-job administration both require Clerk sessions.
+
+Apply `supabase/migrations/20261212160000_user_api_keys.sql` before deploying the updated API. The key table has RLS enabled and no browser-role access. In a staging smoke test, create a key with a Clerk session, call `GET /api/v1/me` with it, revoke it, then repeat the authenticated call and verify it returns 401.
+
+The [FutureTracker MCP architecture and setup guide](MCP_SERVER.md) maps the workspace tools, including snapshot, search, and duplicate-aware application tracking helpers, as well as read-only resources and workflow prompts. The tools publish MCP annotations over stdio and local Streamable HTTP. Deletion and share-link revocation require explicit confirmation; a server can also be configured to block all mutations. The MCP server has no database credentials or separate persistence; the API remains responsible for authentication, ownership, validation, and rate limits. It tracks applications but does not search job boards or submit applications.
 
 ## 9. Reliability, testing, and operations
 

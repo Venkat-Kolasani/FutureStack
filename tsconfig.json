@@ -19,5 +19,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "backend", "extensions", "build"]
+  "exclude": ["node_modules", "backend", "extensions", "mcp-server", "build"]
 }
