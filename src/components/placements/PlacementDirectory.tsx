@@ -50,7 +50,7 @@ export default function PlacementDirectory() {
     </div>
     <div className={styles.tableWrap} role="region" aria-label="Company packages and selections" tabIndex={0}>
       <table className={styles.table}>
-        <caption className={styles.srOnly}>SRM AP 2027 community-reported company selections and compensation. Counts may overlap across companies.</caption>
+        <caption className={styles.srOnly}>SRM AP 2027 company-wise selections, packages, and stipends. One student can appear under more than one company.</caption>
         <thead><tr><th scope="col">Company</th><th scope="col">Reported package / selections</th><th scope="col">Total selections</th></tr></thead>
         <tbody>{companies.map((company) => <tr key={company.name}>
           <th scope="row"><div className={styles.companyCell}><span className={styles.monogram} aria-hidden="true">{company.name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2)}</span><div>

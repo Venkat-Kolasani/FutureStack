@@ -17,24 +17,24 @@ test('does not annualise monthly stipends or invent annual CTC for internships',
 
 test.each([false, true])('reconciles all breakdowns with the selected total (include TCS: %s)', (includeMassHiring) => {
   const data = placementAnalytics(includeMassHiring);
-  expect(data.selections).toBe(includeMassHiring ? 445 : 219);
-  expect(data.companies).toBe(includeMassHiring ? 68 : 67);
+  expect(data.selections).toBe(includeMassHiring ? 446 : 220);
+  expect(data.companies).toBe(includeMassHiring ? 70 : 69);
   expect(data.bands.reduce((sum, band) => sum + band.selections, 0)).toBe(data.selections);
   expect(data.companyBands.reduce((sum, band) => sum + band.companies, data.massCompanies)).toBe(data.companies);
   expect(data.sourceGroups.reduce((sum, group) => sum + group.selections, 0)).toBe(data.selections);
   expect(data.sourceGroups.reduce((sum, group) => sum + group.companies, 0)).toBe(data.companies);
   expect(data.annualCtcSelections + data.undisclosedSelections).toBe(data.selections);
-  expect(data.undisclosedSelections).toBe(30);
-  expect(data.explicitInternships).toBe(3);
+  expect(data.undisclosedSelections).toBe(23);
+  expect(data.explicitInternships).toBe(7);
   expect(data.topRecruiters.some((company) => company.name === 'HCL Technologies')).toBe(false);
 });
 
 test('separates company tiers from individual package tiers and keeps TCS in mass hiring', () => {
   const without = placementAnalytics(false);
   const withTcs = placementAnalytics(true);
-  expect(without.companyBands.map((band) => band.companies)).toEqual([8, 24, 24, 2, 9]);
-  expect(without.bands.map((band) => band.selections)).toEqual([17, 58, 102, 12, 30]);
-  expect(withTcs.bands.map((band) => band.selections)).toEqual([17, 58, 283, 57, 30]);
+  expect(without.companyBands.map((band) => band.companies)).toEqual([8, 26, 25, 2, 8]);
+  expect(without.bands.map((band) => band.selections)).toEqual([17, 64, 103, 13, 23]);
+  expect(withTcs.bands.map((band) => band.selections)).toEqual([17, 66, 282, 58, 23]);
   expect(withTcs.massCompanies).toBe(1);
   expect(without.topRecruiters[0]).toEqual({ name: 'Infosys', selections: 45 });
   expect(withTcs.topRecruiters[0]).toEqual({ name: 'TCS', selections: 226 });

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { GUIDES } from '@/content/guides';
 import { SITE_URL } from '@/lib/site';
-import { PLACEMENT_PATH, SNAPSHOT_PUBLISHED } from '@/content/placements';
+import { DATA_CHECKED, PLACEMENT_PATH } from '@/content/placements';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const latestGuideDate = GUIDES.reduce((latest, guide) => (
@@ -12,7 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: `${SITE_URL}${PLACEMENT_PATH}`,
-      lastModified: new Date(SNAPSHOT_PUBLISHED),
+      lastModified: new Date(DATA_CHECKED),
       changeFrequency: 'monthly',
       priority: 0.9,
     },

@@ -95,6 +95,7 @@
 .summaryTable td, .summaryTable thead th:not(:first-child) { text-align: right; }
 .summaryTable tfoot { font-weight: 600; background: #edf0e5; }
 .qualityMetrics { margin: 22px 0; display: grid; gap: 10px; }
+.overlapCard { grid-column: 1 / -1; }
 .qualityMetrics > div { display: flex; justify-content: space-between; font-size: 11px; gap: 15px; }
 .qualityMetrics dd { font-weight: 600; }
 .analyticsMethod { font-size: 11px; line-height: 1.8; color: var(--muted); margin-top: 20px; }
@@ -141,18 +142,22 @@
 .workspaceCard p { font-size: 8px; color: #75806c; margin: 6px 0 12px; }
 .workspaceCard small { font-size: 6px; background: #eef3df; color: #526540; padding: 4px; border-radius: 3px; }
 .workspaceFoot { display: flex; align-items: center; gap: 7px; font-size: 8px; color: #64705d; padding-top: 12px; border-top: 1px solid #dfe3d5; }
-.massSection { display: grid; grid-template-columns: .8fr 1.2fr; gap: 60px; margin: 80px 0; }
-.massSection > div > p:not(.eyebrow) { color: var(--muted); font-size: 13px; margin-top: 20px; max-width: 320px; }
-.massCards { display: grid; gap: 17px; }
-.massCards article { border: 1px solid var(--line); border-radius: 9px; padding: 20px 25px; background: #fffefa; }
+.massSection { margin: 80px 0; }
+.massHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: 28px; }
+.massHeading > p { color: var(--muted); font-size: 13px; max-width: 460px; }
+.massGrid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 17px; align-items: stretch; }
+.massCard { border: 1px solid var(--line); border-radius: 9px; padding: 22px 25px; background: #fffefa; }
+.massCard > p { font-size: 10px; color: var(--muted); margin-top: 13px; }
+.massRow { display: grid; grid-template-columns: minmax(150px, 200px) 1fr 36px; gap: 16px; align-items: center; margin-top: 12px; font-size: 12px; }
+.massRow > span { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.massRow > span strong { font-weight: 600; }
+.massRow > span small { color: var(--muted); font-size: 11px; }
+.massRow > div { height: 7px; background: #edf0e5; border-radius: 3px; overflow: hidden; }
+.massRow > div > span { display: block; height: 100%; background: #8fa960; border-radius: 3px; }
+.massRow > b { text-align: right; font-weight: 500; }
 .massTitle { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 17px; }
 .massTitle h3 { font-weight: 600; font-size: 15px; }
 .massTitle > span { font-size: 10px; color: var(--muted); }
-.barRow { display: grid; grid-template-columns: 70px 1fr 28px; gap: 15px; align-items: center; margin-top: 9px; font-size: 11px; }
-.barRow > div { height: 7px; background: #edf0e5; border-radius: 3px; overflow: hidden; }
-.barRow > div > span { display: block; height: 100%; background: #8fa960; border-radius: 3px; }
-.barRow strong { text-align: right; font-weight: 500; }
-.massCards article > p { font-size: 10px; color: var(--muted); margin-top: 13px; }
 .pendingCount { border: 1px dashed #ae9460; border-radius: 9px; padding: 22px 25px; background: #f5efdf; }
 .pendingCount .eyebrow { color: #765a26; font-size: 9px; }
 .pendingCount h3 { font-weight: 600; font-size: 15px; margin: 0; }
@@ -265,9 +270,13 @@
   .workspace { transform: none; padding: 17px; }
   .workspaceTop > span:last-child { font-size: 6px; }
   .workspaceCard { padding: 10px 7px; }
-  .massSection { grid-template-columns: 1fr; gap: 25px; margin: 55px 0; }
-  .massSection > div > p:not(.eyebrow) { max-width: none; }
-  .massCards article { padding: 20px; }
+  .massSection { margin: 55px 0; }
+  .massHeading { flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 22px; }
+  .massHeading > p { max-width: none; }
+  .massGrid { grid-template-columns: 1fr; }
+  .massCard { padding: 20px; }
+  .massRow { grid-template-columns: 118px 1fr 30px; gap: 10px; }
+  .massRow > span { flex-direction: column; gap: 1px; white-space: normal; }
   .directory { padding-top: 45px; }
   .filters { flex-direction: column; align-items: stretch; gap: 12px; }
   .search { flex: auto; }

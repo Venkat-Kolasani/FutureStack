@@ -14,11 +14,11 @@ import styles from '@/components/placements/placements.module.css';
 import { placementAnalytics } from '@/content/placement-analytics';
 
 const title = 'SRM AP Placement Tracker 2027';
-const description = 'Explore SRM AP 2027 community-reported companies, packages, and selections, including internships and possible off-campus opportunities. By FutureTracker.';
+const description = 'Explore SRM AP 2027 company-wise placement results: packages, stipends, PPOs, and selections, checked against the placement cell’s result announcements. By FutureTracker.';
 const baseMetadata = indexMetadata({ title, description, path: PLACEMENT_PATH, keywords: ['SRM AP placements 2027', 'SRMAP placement statistics', 'company-wise packages', 'FutureTracker'] });
 export const metadata: Metadata = {
   ...baseMetadata,
-  openGraph: { ...baseMetadata.openGraph, images: [{ url: `${PLACEMENT_PATH}/share-image`, width: 1200, height: 630, alt: 'SRM AP Placement Tracker 2027 — community snapshot, by FutureTracker' }] },
+  openGraph: { ...baseMetadata.openGraph, images: [{ url: `${PLACEMENT_PATH}/share-image`, width: 1200, height: 630, alt: 'SRM AP Placement Tracker 2027 — company-wise results, by FutureTracker' }] },
   twitter: { ...baseMetadata.twitter, images: [`${PLACEMENT_PATH}/share-image`] },
 };
 
@@ -38,10 +38,10 @@ export default function PlacementsPage() {
     <main id="main-content">
       <section className={styles.hero} aria-labelledby="placement-title"><div className={styles.heroInner}>
         <div className={styles.heroCopy}>
-          <div className={styles.edition}><span /> COMMUNITY SNAPSHOT <span className={styles.editionDivider}>/</span> CLASS OF 2027</div>
+          <div className={styles.edition}><span /> PLACEMENT RESULTS <span className={styles.editionDivider}>/</span> CLASS OF 2027</div>
           <h1 id="placement-title">SRM AP<br />Placement Tracker</h1>
           <p className={styles.heroLead}>See what seniors have reported.<br />Plan your next step.</p>
-          <p className={styles.heroDescription}>Explore companies, package ranges, and reported selections from the Reddit list. A reference for juniors and students preparing for their final semester.</p>
+          <p className={styles.heroDescription}>Explore companies, packages, stipends, and selections from the placement cell’s result announcements. A reference for juniors and students preparing for their final semester.</p>
           <div className={styles.heroActions}><a href="#analytics" className={styles.primary}>Explore the stats <FiArrowDown aria-hidden="true" /></a><PlacementShare /></div>
           <p className={styles.snapshotLabel}>7th semester completed · One semester left · Not final results</p>
         </div>
@@ -50,12 +50,12 @@ export default function PlacementsPage() {
 
       <div className={styles.wrap}>
         <section className={styles.stats} aria-label="Snapshot at a glance">
-          <div><span className={styles.statIndex}>01 / THE OPPORTUNITIES</span><strong>{PLACEMENT_SUMMARY.companies}<span> companies</span></strong><p>Named in the snapshot, including provisional HCL</p></div>
-          <div><span className={styles.statIndex}>02 / THE SELECTIONS</span><strong>{PLACEMENT_SUMMARY.selections}<span> reported</span></strong><p>Excludes HCL. Includes internships; not unique students.</p></div>
+          <div><span className={styles.statIndex}>01 / THE OPPORTUNITIES</span><strong>{PLACEMENT_SUMMARY.companies}<span> companies</span></strong><p>Named in the results, including provisional HCL</p></div>
+          <div><span className={styles.statIndex}>02 / THE SELECTIONS</span><strong>{PLACEMENT_SUMMARY.selections}<span> reported</span></strong><p>Excludes HCL. Includes internships and PPOs; not unique students.</p></div>
           <div><span className={styles.statIndex}>03 / THE UPPER RANGE</span><strong>₹{PLACEMENT_SUMMARY.highestLpa}<span> LPA</span></strong><p>Top end of Amazon’s reported 42–48 LPA</p></div>
           <div><span className={styles.statIndex}>04 / THE BATCH</span><strong>~{APPROX_STUDENTS_IN_PLACEMENTS.toLocaleString('en-IN')}<span> students</span></strong><p>Approximate number sitting for placements. One student can hold several selections, so this is not a placement rate.</p></div>
         </section>
-        <aside className={styles.sourceNotice}><span className={styles.noticeMark}>i</span><p>A community snapshot, not an official placement report. Figures are supplied from a community list attributed to <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">r/SRMUAP <FiArrowUpRight aria-hidden="true" /></a> and have not been independently verified. These may include internship-only selections and off-campus opportunities, not exclusively confirmed full-time, on-campus placements. Selections may overlap; PPOs and final CTC can remain uncertain. <a href="#about-data">Read the data notes ↓</a></p></aside>
+        <aside className={styles.sourceNotice}><span className={styles.noticeMark}>i</span><p>Initial data came from a community post on <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">r/SRMUAP <FiArrowUpRight aria-hidden="true" /></a>, then every company, count, package, and stipend was cross-checked and updated against the SRM AP placement cell’s result emails. Counts include summer internships, PPO conversions, and four off-campus offers, and one student can appear under more than one company. Some final CTCs are still to be announced. This is not an official university report. <a href="#about-data">Read the data notes ↓</a></p></aside>
 
         <section className={styles.countBreakdown} aria-labelledby="count-breakdown-title">
           <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>REPORTED SELECTIONS</p><h2 id="count-breakdown-title">With and without mass hiring</h2></div></div>
@@ -69,8 +69,8 @@ export default function PlacementsPage() {
             {tierCounts.map((band) => <li key={band.key} className={band.key === 'undisclosed' ? styles.offerTierMuted : undefined}><span>{band.label}</span><strong>{band.selections}</strong><small>{band.range}</small></li>)}
             <li className={styles.offerTierMass}><span>Mass hiring</span><strong>{PLACEMENT_SUMMARY.massHiringSelections}</strong><small>TCS only; HCL excluded</small></li>
           </ul>
-          <p className={styles.countFoot}>All six add up to {PLACEMENT_SUMMARY.selections}. Tiers follow SRM AP’s published thresholds; a salary range is placed in the tier of its average, so 8–13 LPA counts as Super Dream.</p>
-          <p className={styles.countFoot}>These are reported selections, including internships—not unique placed students. HCL’s {PLACEMENT_SUMMARY.provisionalSelections} provisional selections are separate and excluded from every total.</p>
+          <p className={styles.countFoot}>All six add up to {PLACEMENT_SUMMARY.selections}. Tiers follow SRM AP’s published thresholds; a salary range is placed in the tier of its average, so 10–22 LPA counts as Super Dream.</p>
+          <p className={styles.countFoot}>These are selections, including summer internships and PPOs—not unique placed students. HCL’s {PLACEMENT_SUMMARY.provisionalSelections} provisional selections are separate and excluded from every total.</p>
         </section>
 
         <PlacementAnalytics />
@@ -81,7 +81,7 @@ export default function PlacementsPage() {
             <div className={styles.highlightTop}><span>0{index + 1}</span><FiArrowUpRight aria-hidden="true" /></div>
             <h3 className={styles.wordmark}>{company.name}<span className={styles.wordmarkLine} /></h3>
             <div className={styles.highlightPackage}>{company.offers[0].label}</div><p>{selectionCount(company)} reported selections</p>
-            <span className={styles.highlightNote}>{company.name === 'Autodesk' ? '2 annual CTC + 2 monthly stipend entries' : company.name === 'PayPal' ? 'PPO confirmed in source' : company.name === 'Visa' ? 'Possibly off-campus; unconfirmed' : 'Two reported package bands'}</span>
+            <span className={styles.highlightNote}>{company.name === 'Autodesk' ? '2 annual CTC + 2 monthly stipend entries' : company.name === 'PayPal' ? 'PPO after a summer internship' : company.name === 'Visa' ? 'Off-campus · ₹90,000/month stipend during the internship' : 'Two reported package bands'}</span>
             <span className={styles.srOnly}>Visit {company.name} website (opens in a new tab)</span>
           </a>)}</div>
         </section>
@@ -91,16 +91,20 @@ export default function PlacementsPage() {
           <div className={styles.workspace} aria-label="Illustrative FutureTracker application workflow"><div className={styles.workspaceTop}><span className={styles.brandMark}>F↗</span><strong>Your next chapter</strong><span>WORKSPACE PREVIEW</span></div><div className={styles.workspaceColumns}>{[{ icon: FiBriefcase, title: 'Wishlist', company: 'Find your fit', detail: 'Save roles worth exploring', tag: 'A little ambition' }, { icon: FiLayers, title: 'In progress', company: 'Make your move', detail: 'Track every interview round', tag: 'A little preparation' }, { icon: FiTarget, title: 'Your goal', company: 'Own your journey', detail: 'See your progress clearly', tag: 'A lot of possibility' }].map((item) => <div key={item.title}><span className={styles.columnTitle}>{item.title}</span><div className={styles.workspaceCard}><item.icon aria-hidden="true" /><strong>{item.company}</strong><p>{item.detail}</p><small>{item.tag}</small></div></div>)}</div><p className={styles.workspaceFoot}><FiBarChart2 aria-hidden="true" /> Applications, preparation, and progress in one place.</p></div>
         </section>
 
-        <section className={styles.massSection} aria-labelledby="mass-title"><div><p className={styles.eyebrow}>THE BIGGER PICTURE</p><h2 id="mass-title">Mass hiring</h2><p>TCS accounts for the {PLACEMENT_SUMMARY.massHiringSelections} mass-hiring selections included in the totals. HCL is shown separately as provisional, not added to the mass-hiring count or the overall total.</p></div><div className={styles.massCards}>{massCompanies.map((company) => <article key={company.name}><div className={styles.massTitle}><h3>{company.name}</h3><span>{selectionCount(company)} selections</span></div>{company.offers.map((offer) => <div key={offer.label} className={styles.barRow}><span>{offer.label}</span><div><span style={{ width: `${offer.count / selectionCount(company) * 100}%` }} /></div><strong>{offer.count}</strong></div>)}{company.note && <p>{company.note}</p>}</article>)}
-          {provisionalCompanies.map((company) => <aside key={company.name} className={styles.pendingCount} aria-label={`${company.name} provisional count`}><p className={styles.eyebrow}>NOT FINAL · EXCLUDED FROM TOTALS</p><h3>{company.name}</h3><strong>{selectionCount(company)} <span>provisional selections</span></strong><p>Reported package: {company.offers[0].label}.</p><p>{company.note}</p></aside>)}
-        </div></section>
-
         <PlacementDirectory />
 
-        <section className={styles.dataNotes} id="about-data" aria-labelledby="data-title"><div><p className={styles.eyebrow}>ABOUT THE DATA</p><h2 id="data-title">How to read<br />these numbers</h2><a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" className={styles.textLink}>Visit the original Reddit post <FiArrowUpRight aria-hidden="true" /></a></div><div>
-          <h3>Where this comes from</h3><p>A user-supplied “SRMAP 2027 Placements – Company-wise Statistics” list, marked “7th Semester Completed,” attributed to r/SRMUAP. The source link points to the original Reddit post supplied by the contributor; its publication date and figures have not been independently verified. Published here on 9 December 2026. This is a static snapshot, not a live feed or university announcement.</p>
-          <h3>What the totals mean</h3><p>HCL’s provisional figure is excluded from every selection total and mass-hiring count. The remaining entries add up to {PLACEMENT_SUMMARY.selectionsExcludingMassHiring} selections excluding mass hiring, or {PLACEMENT_SUMMARY.selections} including TCS’s {PLACEMENT_SUMMARY.massHiringSelections}. These may include internship-only selections, off-campus opportunities, and tentative outcomes; one student may have several selections. Infosys includes the separately listed HackWithInfy rounds; any overlap is unknown. No unique-student placement rate, average, or median can be established from this data.</p>
-          <h3>What’s still uncertain</h3><p>Possible off-campus selections, unconfirmed CTC, role restrictions, and PPO status are retained beside each company. BNY Mellon’s PPO is not received. Autodesk’s ₹55,000/month is not treated as annual CTC. ESOPs are not valued. HCL’s count is not final: an additional hackathon round will take place, and the final count will be announced afterward.</p>
+        <section className={styles.massSection} aria-labelledby="mass-title">
+          <div className={styles.massHeading}><div><p className={styles.eyebrow}>THE BIGGER PICTURE</p><h2 id="mass-title">Mass hiring</h2></div><p>TCS accounts for the {PLACEMENT_SUMMARY.massHiringSelections} mass-hiring selections included in the totals. HCL is shown separately as provisional, not added to the mass-hiring count or the overall total.</p></div>
+          <div className={styles.massGrid}>
+            {massCompanies.map((company) => <article key={company.name} className={styles.massCard}><div className={styles.massTitle}><h3>{company.name}</h3><span>{selectionCount(company)} selections</span></div>{company.offers.map((offer) => { const [pkg, ...track] = offer.label.split(' · '); return <div key={offer.label} className={styles.massRow}><span><strong>{pkg}</strong>{track.length > 0 && <small>{track.join(' · ')}</small>}</span><div><span style={{ width: `${offer.count / selectionCount(company) * 100}%` }} /></div><b>{offer.count}</b></div>; })}{company.note && <p>{company.note}</p>}</article>)}
+            {provisionalCompanies.map((company) => <aside key={company.name} className={styles.pendingCount} aria-label={`${company.name} provisional count`}><p className={styles.eyebrow}>NOT FINAL · EXCLUDED FROM TOTALS</p><h3>{company.name}</h3><strong>{selectionCount(company)} <span>provisional selections</span></strong><p>Reported package: {company.offers[0].label}.</p><p>{company.note}</p></aside>)}
+          </div>
+        </section>
+
+        <section className={styles.dataNotes} id="about-data" aria-labelledby="data-title"><div><p className={styles.eyebrow}>ABOUT THE DATA</p><h2 id="data-title">How to read<br />these numbers</h2></div><div>
+          <h3>Where this comes from</h3><p>Initial data came from a community post on r/SRMUAP. Every company, count, package, and stipend was then cross-checked and updated against the SRM AP placement cell’s result emails for the 2027 batch, including additional results, PPO results, and the TCS and HCL result sheets. Only final results are counted, not shortlists. Student names are not published. First published on 9 December 2026 and last checked on 12 December 2026.</p>
+          <h3>What the totals mean</h3><p>HCL’s provisional figure is excluded from every selection total and mass-hiring count. The remaining entries add up to {PLACEMENT_SUMMARY.selectionsExcludingMassHiring} selections excluding mass hiring, or {PLACEMENT_SUMMARY.selections} including TCS’s {PLACEMENT_SUMMARY.massHiringSelections}. They include summer internships and PPO conversions, and one student may have several selections. Infosys includes the separate HackWithInfy results; 2 students appear in both. No unique-student placement rate, average, or median can be established from this data.</p>
+          <h3>What’s still uncertain</h3><p>Visa, Atlan, TechLadder.ai, and Hadron Global Business Solutions are off-campus opportunities: the placement cell announced them, but they were not offered through the placement portal. Some companies have not announced the final CTC yet; their stipend is shown instead. Summer internships without an announced PPO (Fidelity Investments, Moody’s, BNY Mellon, Flipkart) are labelled. HealthEdge’s two selections are internship-only. HCL’s count is not final: an additional hackathon round will take place, and the final count will be announced afterward.</p>
           <h3>Independent from the university</h3><p>FutureTracker is not affiliated with SRM University AP, Reddit, or the listed companies. Company names identify the reported employers; links do not imply partnerships. Verify details with the university placement cell or employer before making decisions.</p>
         </div></section>
         <section className={styles.finalCta}><p className={styles.eyebrow}>YOUR PLACEMENT PREPARATION</p><h2>Keep applying.<br />Keep getting ready.</h2><p>Use FutureTracker to organise applications, interview preparation, and deadlines in one place.</p><PlacementCta /></section>

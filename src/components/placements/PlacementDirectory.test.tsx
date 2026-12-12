@@ -12,17 +12,17 @@ test.each([
 
 test('searches company names and source notes, combines category filters and resets an empty result', () => {
   render(<PlacementDirectory />);
-  expect(screen.getByRole('status')).toHaveTextContent('Showing 69 of 69 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('Showing 71 of 71 companies');
   const search = screen.getByRole('searchbox', { name: 'Search companies or notes' });
   fireEvent.change(search, { target: { value: 'fidelity' } });
-  expect(screen.getByRole('status')).toHaveTextContent('Showing 2 of 69 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('Showing 2 of 71 companies');
   fireEvent.click(screen.getByRole('button', { name: 'CTC undisclosed' }));
-  expect(screen.getByRole('status')).toHaveTextContent('Showing 1 of 69 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('Showing 1 of 71 companies');
   expect(screen.getByRole('rowheader')).toHaveTextContent('Fidelity International');
   fireEvent.change(search, { target: { value: 'not-a-company' } });
   expect(screen.getByRole('heading', { name: 'No companies found' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-  expect(screen.getByRole('status')).toHaveTextContent('Showing 69 of 69 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('Showing 71 of 71 companies');
   fireEvent.change(search, { target: { value: 'ECE only' } });
   expect(screen.getByRole('rowheader')).toHaveTextContent('Terminus Circuits Pvt Ltd');
 });
@@ -37,7 +37,7 @@ test('sorts by annual CTC or total selections while preserving undisclosed outco
   fireEvent.change(sort, { target: { value: 'name' } });
   expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('7-Eleven GSC');
   const autodeskRow = screen.getByRole('rowheader', { name: /Autodesk/ }).closest('tr')!;
-  expect(within(autodeskRow).getByText('₹55,000/month · CTC unconfirmed')).toBeInTheDocument();
+  expect(within(autodeskRow).getByText('₹55,000/month stipend · CTC to be informed')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Amazon.*company website/ })).toHaveAttribute('href', 'https://www.amazon.jobs/');
 });
 
