@@ -28,7 +28,7 @@ test('uses the placement tracker identity and states that counts include interns
   render(<PlacementsPage />);
   expect(screen.getByRole('heading', { level: 1, name: /SRM AP.*Placement Tracker/ })).toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: /SRM AP Placement Tracker.*by FutureTracker/ })).toHaveLength(2);
-  expect(screen.getByText(/checked against the SRM AP placement cell’s result announcements\. The starting list/)).toBeInTheDocument();
+  expect(screen.getByText(/then every company, count, package, and stipend was cross-checked and updated against the SRM AP placement cell’s result emails/)).toBeInTheDocument();
   expect(screen.getByText(/Counts include summer internships, PPO conversions, and four off-campus offers/)).toBeInTheDocument();
 });
 
