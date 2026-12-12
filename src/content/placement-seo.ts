@@ -49,7 +49,7 @@ export function placementFaq() {
   return [
     {
       question: 'How many students got placed at SRM AP in 2027?',
-      answer: `A unique-student count has not been published. The placement cell’s result announcements list ${PLACEMENT_SUMMARY.selections} selections (${PLACEMENT_SUMMARY.selectionsExcludingMassHiring} excluding TCS mass hiring) across ${COUNTED_COMPANIES} companies, not counting HCL’s provisional list. One student can hold several offers: ${PLACEMENT_OVERLAP.multipleCompanies} students appear in two or more companies’ results.`,
+      answer: `A unique-student count has not been published. The placement cell’s result announcements list ${PLACEMENT_SUMMARY.selections} selections (${PLACEMENT_SUMMARY.selectionsExcludingMassHiring} excluding TCS mass hiring) across ${COUNTED_COMPANIES} companies, not counting HCL’s provisional list. One student can hold several offers: ${PLACEMENT_OVERLAP.multipleCompanies} students appear in two or more companies’ results, not counting the provisional HCL list.`,
     },
     {
       question: 'What is the highest package in SRM AP placements 2027?',
@@ -179,7 +179,7 @@ export function placementJson() {
       mass_hiring_selections: PLACEMENT_SUMMARY.massHiringSelections,
       provisional_hcl_selections: PLACEMENT_SUMMARY.provisionalSelections,
       highest_lpa: PLACEMENT_SUMMARY.highestLpa,
-      students_in_two_or_more_companies: PLACEMENT_OVERLAP.multipleCompanies,
+      students_in_two_or_more_companies_excluding_hcl: PLACEMENT_OVERLAP.multipleCompanies,
       students_in_tcs_and_another_company: PLACEMENT_OVERLAP.tcsAndOther,
       students_on_hcl_list_with_another_offer: PLACEMENT_OVERLAP.hclAndOther,
     },
@@ -207,7 +207,7 @@ Cite as: SRM AP Placement Tracker by ${SITE_NAME} (${pageUrl}). Last checked ${D
 - Highest reported package: ₹${PLACEMENT_SUMMARY.highestLpa} LPA
 - TCS mass hiring: ${PLACEMENT_SUMMARY.massHiringSelections} selections
 - HCL: ${PLACEMENT_SUMMARY.provisionalSelections} provisional selections, excluded from all totals until its final hackathon round
-- Students in two or more companies’ results: ${PLACEMENT_OVERLAP.multipleCompanies}
+- Students in two or more companies’ results (excluding the provisional HCL list): ${PLACEMENT_OVERLAP.multipleCompanies}
 
 Selections are not unique students: one student can hold several offers. Monthly stipends are not annual CTC. No placement rate, average, or median is derived.
 
