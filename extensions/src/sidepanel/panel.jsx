@@ -1,10 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/chrome-extension';
 import {
   MAX_DESCRIPTION, MAX_LINK, MAX_NOTES, MAX_TITLE, describeLinkError, saveOpportunity, updateOpportunity,
 } from '../lib/api.js';
 import { SITE_LABELS, isWeakParse, listingKey } from '../lib/extractJob.js';
-import { sanitizeDate } from '../lib/opportunityFields.js';
+import { displayedListingField } from '../lib/pageSelection.js';
 import { useListing } from './useListing.js';
 import { useOpportunities } from './useOpportunities.js';
 import SavedOpportunities, { STATUS_OPTIONS, dashboardUrl } from './SavedOpportunities.jsx';
@@ -122,7 +122,12 @@ function FieldActions({ fieldLabel, onUse, onAdd }) {
 export default function SidePanel() {
   const { isSignedIn, isLoaded, getToken, userId } = useAuth();
   const listing = useListing();
-  const { data } = listing;
+  const { data, tab, metadataState, setSelectionContext } = listing;
+  useLayoutEffect(() => {
+    if (!isLoaded || isSignedIn || metadataState === 'loading') return undefined;
+    setSelectionContext({ tab, saved: null });
+    return () => setSelectionContext(null);
+  }, [isLoaded, isSignedIn, metadataState, setSelectionContext, tab]);
 
   if (isLoaded && isSignedIn) {
     return <SignedInPanel key={userId} listing={listing} getToken={getToken} />;
@@ -153,9 +158,15 @@ export default function SidePanel() {
 }
 
 function SignedInPanel({ listing, getToken }) {
-  const { tab, data, metadataState, selectionMessage } = listing;
+  const { tab, data, metadataState, selectionMessage, setSelectionContext } = listing;
   const [view, setView] = useState('save');
   const opportunities = useOpportunities(getToken, tab?.url || data.link, data.title, metadataState !== 'loading');
+  const { duplicate, checking, error } = opportunities;
+  useLayoutEffect(() => {
+    if (checking || metadataState === 'loading') return undefined;
+    setSelectionContext({ tab, saved: duplicate, deferPending: Boolean(error) });
+    return () => setSelectionContext(null);
+  }, [checking, duplicate, error, metadataState, setSelectionContext, tab]);
   return (
     <div className="panel">
       <BrandHeader subtitle={view === 'saved' ? 'Manage recent opportunities' : 'Capture this opportunity'} site={data.site}>
@@ -188,12 +199,7 @@ function SaveListing({ listing, opportunities, visible }) {
   const data = { ...draft };
   if (duplicate) {
     for (const field of ['title', 'description', 'link', 'status', 'campus_mode', 'category', 'notes', 'applied_on', 'deadline']) {
-      const stored = duplicate[field];
-      if (!dirty[field] && stored != null) {
-        data[field] = field === 'applied_on' || field === 'deadline'
-          ? sanitizeDate(stored)?.slice(0, 10) || ''
-          : stored;
-      }
+      data[field] = displayedListingField(draft, dirty, duplicate, field);
     }
   }
   const [saveStatus, setSaveStatus] = useState('idle');

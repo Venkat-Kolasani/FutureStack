@@ -1,9 +1,30 @@
 import { MAX_DESCRIPTION } from '../src/lib/opportunityFields.js';
-import { appendPendingSelection } from '../src/lib/pageSelection.js';
+import { appendListingSelection, appendPendingSelection } from '../src/lib/pageSelection.js';
 
 const tab = { id: 5, url: 'https://example.com/jobs?id=1&utm_source=email' };
 const selection = { tabId: 5, url: 'https://example.com/jobs?id=1', text: 'Apply with a portfolio' };
 const draft = { description: 'Role details', notes: 'Existing note' };
+
+test('appending uses the saved description unless the draft already has an edit', () => {
+  const saved = { description: 'Saved description' };
+  expect(appendListingSelection(draft, {}, saved, 'description', selection.text))
+    .toBe('Saved description\n\nApply with a portfolio');
+  expect(appendListingSelection(draft, { description: true }, saved, 'description', selection.text))
+    .toBe('Role details\n\nApply with a portfolio');
+});
+
+test('pending selection uses displayed saved text and leaves unrelated draft fields alone', () => {
+  const saved = { description: 'Saved description', notes: 'Saved note' };
+  expect(appendPendingSelection(tab, draft, selection, {}, saved)).toEqual({
+    field: 'description',
+    next: { ...draft, description: 'Saved description\n\nApply with a portfolio' },
+  });
+  expect(appendPendingSelection(tab, draft, selection, {}, { ...saved, description: 'x'.repeat(MAX_DESCRIPTION) }))
+    .toEqual({
+      field: 'notes',
+      next: { ...draft, notes: 'Saved note\n\nApply with a portfolio' },
+    });
+});
 
 test('appends selected text to the matching listing without replacing the description', () => {
   expect(appendPendingSelection(tab, draft, selection)).toEqual({

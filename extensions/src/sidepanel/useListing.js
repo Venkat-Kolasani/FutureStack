@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyExtractedJob, detectCategory, detectSite, joinBlocks, listingKey } from '../lib/extractJob.js';
-import { appendPendingSelection } from '../lib/pageSelection.js';
+import { applyExtractedJob, detectCategory, detectSite, listingKey } from '../lib/extractJob.js';
+import { appendListingSelection, appendPendingSelection } from '../lib/pageSelection.js';
 import { loadDraft } from '../lib/draft.js';
 import { createDraftPersistence } from '../lib/draftPersistence.js';
 import { extractFromTab, getActiveTab, getPageSelection } from '../lib/tab.js';
@@ -57,6 +57,7 @@ export function useListing() {
   const generationRef = useRef(0);
   const readingRef = useRef(false);
   const selectionInFlightRef = useRef(false);
+  const selectionContextRef = useRef(null);
   const persistenceRef = useRef(null);
   if (!persistenceRef.current) {
     persistenceRef.current = createDraftPersistence();
@@ -67,12 +68,14 @@ export function useListing() {
     if (readingRef.current || selectionInFlightRef.current) return;
     const active = tabRef.current;
     const storage = chrome.storage.session;
-    if (!active || !storage) return;
+    if (!storage || selectionContextRef.current?.deferPending || !sameListing(active, selectionContextRef.current?.tab)) return;
     selectionInFlightRef.current = true;
     try {
       const { ft_pending_selection: selection } = await storage.get('ft_pending_selection');
-      if (readingRef.current || !sameListing(active, tabRef.current)) return;
-      const addition = appendPendingSelection(active, dataRef.current, selection);
+      const context = selectionContextRef.current;
+      if (readingRef.current || context?.deferPending
+        || !sameListing(active, tabRef.current) || !sameListing(active, context?.tab)) return;
+      const addition = appendPendingSelection(active, dataRef.current, selection, dirtyRef.current, context.saved);
       if (!addition) return;
       const { next, field } = addition;
       const nextDirty = { ...dirtyRef.current, [field]: true };
@@ -90,6 +93,11 @@ export function useListing() {
       selectionInFlightRef.current = false;
     }
   }, [persistence]);
+
+  const setSelectionContext = useCallback((context) => {
+    selectionContextRef.current = context;
+    if (context) consumeSelection();
+  }, [consumeSelection]);
 
   const loadListing = useCallback(async (nextTab) => {
     if (!nextTab?.id) {
@@ -147,8 +155,7 @@ export function useListing() {
     persistence.persist(nextTab, merged, dirtyRef.current);
     readingRef.current = false;
     setMetadataState(extracted ? 'idle' : 'unread');
-    consumeSelection();
-  }, [consumeSelection, persistence]);
+  }, [persistence]);
 
   useEffect(() => {
     let cancelled = false;
@@ -229,7 +236,9 @@ export function useListing() {
     }
 
     if (mode === 'append') {
-      updateField(field, joinBlocks(dataRef.current[field], selected).slice(0, MAX_DESCRIPTION));
+      const context = selectionContextRef.current;
+      if (!sameListing(active, context?.tab)) return false;
+      updateField(field, appendListingSelection(dataRef.current, dirtyRef.current, context.saved, field, selected));
     } else {
       updateField(field, selected.slice(0, field === 'title' ? MAX_TITLE : MAX_DESCRIPTION));
     }
@@ -259,6 +268,7 @@ export function useListing() {
     selectionMessage,
     updateField,
     applySelection,
+    setSelectionContext,
     reread,
     forgetDraft,
   };
