@@ -265,11 +265,21 @@ describe('joinBlocks and listingKey', () => {
     expect(joinBlocks('', 'Only')).toBe('Only');
   });
 
-  test('includes LinkedIn currentJobId in the listing key', () => {
+  test('normalizes LinkedIn search and direct view URLs to the same listing key', () => {
     expect(listingKey('https://www.linkedin.com/jobs/search/?currentJobId=99&trk=flagship')).toBe(
-      'https://www.linkedin.com/jobs/search/?job=99',
+      'https://www.linkedin.com/jobs/view/99',
     );
+    expect(listingKey('https://uk.linkedin.com/jobs/view/99/?utm_source=jobs#details')).toBe(
+      'https://www.linkedin.com/jobs/view/99',
+    );
+    const saved = { title: 'Engineer', link: 'https://www.linkedin.com/jobs/view/99/' };
+    expect(findDuplicateOpportunity([saved], 'https://linkedin.com/jobs/search/?currentJobId=99')).toBe(saved);
+    expect(findDuplicateOpportunity([saved], 'https://linkedin.com/jobs/search/?currentJobId=100')).toBeNull();
     expect(listingKey('https://jobs.lever.co/acme/uuid')).toBe('https://jobs.lever.co/acme/uuid');
+  });
+
+  test('keeps currentJobId intact on unrelated sites', () => {
+    expect(listingKey('https://example.com/jobs?currentJobId=99')).toBe('https://example.com/jobs?currentJobId=99');
   });
 
   test('keeps query parameters that distinguish generic listings', () => {

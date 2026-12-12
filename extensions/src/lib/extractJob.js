@@ -583,9 +583,11 @@ const TRACKING_QUERY_KEYS = new Set([
 export function listingKey(url) {
   try {
     const parsed = new URL(url);
-    const jobId = parsed.searchParams.get('currentJobId');
-    if (jobId) {
-      return `${parsed.origin}${parsed.pathname}?job=${jobId}`;
+    if (detectSite(parsed.href) === 'linkedin') {
+      const viewId = parsed.pathname.match(/^\/jobs\/view\/(\d+)\/?$/)?.[1];
+      const currentId = parsed.pathname.startsWith('/jobs/') && parsed.searchParams.get('currentJobId');
+      const jobId = viewId || currentId;
+      if (jobId && /^\d+$/.test(jobId)) return `https://www.linkedin.com/jobs/view/${jobId}`;
     }
 
     const params = new URLSearchParams(parsed.search);
