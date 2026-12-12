@@ -4,7 +4,7 @@ FutureTracker MCP gives coding agents access to the same career workspace as the
 
 ## Platform capability map
 
-All paths below are relative to `/api/v1`. The 13 domain rows contain **74 tools**; the separate identity row brings the total to **75**. Each tool has a Zod input schema and returns JSON as MCP text content. API failures are marked `isError` and include the HTTP status and backend response, including field-level validation details when available.
+All paths below are relative to `/api/v1`. The 13 domain rows contain **74 tools**; the identity tool and three composite helpers bring the total to **78**. Each tool has a Zod input schema and returns JSON as MCP text content. API failures are marked `isError` and include the HTTP status and backend response, including field-level validation details when available.
 
 | API surface | REST coverage | MCP tools |
 | --- | --- | --- |
@@ -23,6 +23,14 @@ All paths below are relative to `/api/v1`. The 13 domain rows contain **74 tools
 | AI settings — `/ai-settings` | Get, update, or delete provider settings. Enter provider secrets in the dashboard rather than agent chat. | `get_ai_settings`, `update_ai_settings`, `delete_ai_settings` |
 | Identity (supporting route) — `/me` | Read the current connection's identity | `get_me` |
 
+| Agent helper | When to use it |
+| --- | --- |
+| `get_workspace_snapshot` | Start a session with identity, compact analytics, pending interviews through the next 14 days (UTC), and the five newest opportunities, fetched in parallel. |
+| `find_opportunities` | Search title, description, link, and notes case-insensitively across pages. Pass `query`, optional `status` or `category`, and optionally `limit` (default 25). |
+| `track_application` | Record an application with the same fields as `create_opportunity`. Matches an exact link first, then a case-insensitive title. A match returns `duplicateFound: true` and the existing record unless you set `updateIfExists: true`. Only set it after verifying the match; different postings can share a title. With no match, creates a record. |
+
+Search and duplicate detection use ordinary paginated reads and count against the backend rate limit. Duplicate detection is best effort, not an atomic database constraint: concurrent calls can still create duplicates.
+
 | MCP resource | Contents |
 | --- | --- |
 | `futuretracker://me` | Authenticated identity |
@@ -37,6 +45,12 @@ All paths below are relative to `/api/v1`. The 13 domain rows contain **74 tools
 | `weekly_career_review` | Review applications, interviews, and learning activity without making changes |
 
 **Out of scope:** binary uploads through MCP, job-board search, application submission, and account/admin or PAT management tools. External search and submission require independently authorized integrations. The MCP server does not run a scheduler or browser automation.
+
+### Tool hints and guardrails
+
+- Every tool publishes official MCP annotations describing whether it reads or writes, whether it is destructive, and, where specified, whether repeating it has the same effect. Clients can use these hints for approvals and planning; the hints do not authorize actions.
+- All `delete_*` tools and `revoke_share_link` require `confirm: true`. Without it, they return a `confirmation_required` error with the action and target and make no API request. Review the target and get the user's approval before retrying; the flag itself does not verify approval.
+- Set `FUTURESTACK_READ_ONLY=true` in the server environment for review-only sessions. It allows reads but returns a `read_only_mode` error before any mutating tool can call the API, even with confirmation. This setting applies to both transports and does not change the PAT's permissions outside MCP. Mutation tools stay available by default.
 
 ## Making MCP viable and maintaining connections
 
@@ -58,21 +72,23 @@ Apply [the PAT migration](../supabase/migrations/20261212160000_user_api_keys.sq
 | `GET /api/v1/api-keys` | List metadata (display prefix, expiry, revocation, last use); no raw token or hash. |
 | `DELETE /api/v1/api-keys/:id` | Revoke an owned key. Active requests may already be in flight; subsequent authentication fails. |
 
-`user_api_keys` stores a SHA-256 hash of the 32-byte random token, not the raw credential. The Express backend resolves the owner on every PAT request, rejects missing, expired or revoked keys, and updates usage asynchronously. RLS is enabled and browser roles have no table access. PATs inherit the owner's permissions; `all` is not fine-grained scope enforcement. PATs receive 403 on their own management routes.
+`user_api_keys` stores a SHA-256 hash of the 32-byte random token, not the raw credential. The Express backend checks the token format before querying the database, rejects missing, expired or revoked keys, and updates usage asynchronously. RLS is enabled and browser roles have no table access. PATs inherit the owner's workspace permissions; `all` is not fine-grained scope enforcement. PAT management and dead-job administration require a Clerk session.
 
 ### Transports
 
 | Transport | Use now | Connection behavior |
 | --- | --- | --- |
 | **stdio** | Default for local coding agents; zero ports to manage | The agent starts `node /absolute/path/to/mcp-server/dist/index.js`. The process gets the PAT from its environment and uses stdout only for MCP protocol messages. Restart it after replacing the PAT. |
-| **Streamable HTTP** | Local integration testing and clients that prefer an HTTP URL. This is also the transport for a future hosted service, not a public deployment of this listener. | `npm run start:http` (or `MCP_TRANSPORT=http`) binds to `127.0.0.1`; `MCP_PORT` defaults to 3002. Send `Authorization: Bearer <PAT>` or `X-API-Key: <PAT>` on each request to `/mcp`. Requests are stateless, with a separate backend client per request. Bearer takes precedence; without either header, the server can use `FUTURESTACK_API_KEY`. `GET /health` is liveness only. |
+| **Streamable HTTP** | Local integration testing and clients that prefer an HTTP URL. This is also the transport for a future hosted service, not a public deployment of this listener. | `npm run start:http` (or `MCP_TRANSPORT=http`) binds to `127.0.0.1`; `MCP_PORT` defaults to 3002. Send `Authorization: Bearer <PAT>` or `X-API-Key: <PAT>` on each request to `/mcp`. Requests are stateless, with a separate backend client per request. Bearer takes precedence; missing credentials return 401, even if the server environment has a PAT. `GET /health` is liveness only. |
 
-The local HTTP listener rejects browser origins. Do not put it behind a public proxy or configure an environment fallback on a shared machine. The MCP process never needs Clerk signing material or Supabase service-role credentials.
+The local HTTP listener rejects browser origins. Do not put it behind a public proxy. The MCP process never needs Clerk signing material or Supabase service-role credentials.
+
+Both transports use the official TypeScript SDK v2 to serve the [2026-07-28 MCP revision](https://modelcontextprotocol.io/specification/2026-07-28) and retain compatibility with clients that use the older initialization handshake. Local PATs authenticate requests to the FutureTracker API; this is not a hosted MCP OAuth deployment.
 
 ### Reliability and hosted rollout
 
 - **Rotation and revocation:** Use one named key per agent and prefer an expiry. Create the replacement, update the agent's secret, verify with `get_me`, then revoke the old key. If compromised, revoke immediately. Treat 401 as a configuration or key-lifecycle issue rather than retrying repeatedly.
-- **Rate limits:** Standard routes using the read/write limiters allow **100 reads / 20 writes per minute per user**; separate PATs for the same account share those budgets on an API instance. Some routes have different or additional limits (for example, AI runs). On 429 honor `Retry-After`, limit concurrency, and use bounded backoff for transient read failures. After an ambiguous write failure, reread state before retrying to avoid duplicate records.
+- **Rate limits:** The API allows **60 PAT authentication attempts per minute per IP** before database lookup. Standard authenticated routes allow **100 reads / 20 writes per minute per user**; separate PATs for the same account share those budgets on an API instance. Some routes have different or additional limits (for example, AI runs). On 429 honor `Retry-After`, limit concurrency, and use bounded backoff for transient read failures. After an ambiguous write failure, reread state before retrying to avoid duplicate records.
 - **Browser sync:** MCP writes via Express. When Supabase Realtime is configured and its opportunities subscription can receive changes, the [Kanban board](../src/views/StatusBoard.jsx) uses those events to refetch through the authenticated API. The board does not write through its subscription; this is not a sync guarantee for every domain or for browsers without a working Realtime subscription.
 - **Roadmap for one-click hosted multi-user MCP:** Deploy an HTTPS MCP resource server with no shared PAT fallback and implement [MCP authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization). Use OAuth 2.1 authorization code with PKCE, protected-resource and authorization-server metadata, consent and user-to-tenant mapping. Validate issuer, audience and scopes per request; keep refresh and revocation with the authorization server. Start with pre-registered clients or Client ID Metadata Documents where supported; add Dynamic Client Registration (DCR) for compatible clients that require it, with registration abuse controls. Add scoped tool grants, per-user quotas, audit events, and a cross-tenant isolation test before opening hosted access. PAT rotation is the current connection maintenance strategy, not OAuth refresh.
 
@@ -80,7 +96,7 @@ The local HTTP listener rejects browser origins. Do not put it behind a public p
 
 Build first: `cd mcp-server && npm ci && npm run build` using Node 22.12+ for the development toolchain. Replace the absolute paths below with your local Node executable and checkout. Set `FUTURESTACK_API_KEY` in the environment of the process launching your client, using a secret store or local launcher. For stdio, set `FUTURESTACK_API_URL` to the deployed HTTPS API base ending in `/api/v1` if needed; the examples use the local API on port 3001.
 
-For the HTTP examples, start `npm run start:http` in the MCP package. Set the API URL in the **server** environment. The examples authenticate per request; no environment fallback on the HTTP server is needed. Use only one entry for your chosen mode; merge it into your existing config. Run `get_me` after connecting to verify the intended account.
+For the HTTP examples, start `npm run start:http` in the MCP package. Set the API URL in the **server** environment. HTTP authentication is per request; the server does not use a fallback PAT. Use only one entry for your chosen mode; merge it into your existing config. Run `get_me` after connecting to verify the intended account.
 
 ### Claude Code
 

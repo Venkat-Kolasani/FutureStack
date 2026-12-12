@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { FutureTrackerClient } from './client.js';
 import { createHttpServer } from './http.js';
 import { createFutureTrackerMcpServer } from './server.js';
@@ -20,7 +20,7 @@ async function main() {
     }
 
     if (!process.env.FUTURESTACK_API_KEY) throw new Error('Set FUTURESTACK_API_KEY to start FutureTracker MCP over stdio.');
-    await createFutureTrackerMcpServer(new FutureTrackerClient()).connect(new StdioServerTransport());
+    serveStdio(() => createFutureTrackerMcpServer(new FutureTrackerClient()));
 }
 
 main().catch((error: Error) => {

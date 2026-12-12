@@ -1,7 +1,8 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { createInterface } from 'node:readline';
+import { PassThrough } from 'node:stream';
+import { Client, InMemoryTransport, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { StdioServerTransport, serveStdio } from '@modelcontextprotocol/server/stdio';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { FutureTrackerClient } from '../src/client.js';
 import { createHttpServer } from '../src/http.js';
 import { createFutureTrackerMcpServer } from '../src/server.js';
@@ -10,6 +11,13 @@ import { close, listen, mockApi } from './mock-api.js';
 const key = `ft_live_${'a'.repeat(43)}`;
 const otherKey = `ft_live_${'b'.repeat(43)}`;
 const id = '00000000-0000-4000-8000-000000000001';
+const revision = '2026-07-28';
+const modernRequest = (method: string, params = {}, id = 1) => ({
+    jsonrpc: '2.0', id, method, params: { ...params, _meta: {
+        'io.modelcontextprotocol/protocolVersion': revision,
+        'io.modelcontextprotocol/clientCapabilities': {},
+    } },
+});
 const tools = `
 list_opportunities get_opportunity create_opportunity update_opportunity delete_opportunity
 list_rounds create_round update_round delete_round list_upcoming_rounds
@@ -27,13 +35,27 @@ list_documents get_document list_documents_by_opportunity create_document update
 get_ai_resume_check run_ai_resume_check get_me get_analytics list_share_links create_share_link revoke_share_link
 list_notifications mark_notification_read get_notification_preferences update_notification_preferences
 get_ai_settings update_ai_settings delete_ai_settings
+get_workspace_snapshot find_opportunities track_application
 `.trim().split(/\s+/);
 
 const apiError = { error: 'Validation Error', details: [{ field: 'cursor', message: 'Invalid cursor' }] };
+const first = { id, title: 'Engineer', description: 'Cloud', notes: 'Platform team', link: 'https://example.com/first' };
+const second = { id: '00000000-0000-4000-8000-000000000002', title: 'Developer', link: 'https://example.com/second' };
+const analytics = { total: 2, statusCounts: { applied: 2 }, categoryCounts: { internship: 2 }, metrics: { inProgress: 2 } };
+const upstream = vi.fn();
 const api = await mockApi(({ auth, url, method, body }) => {
     const query = Object.fromEntries(url.searchParams);
+    upstream({ path: url.pathname, method, query, body });
     if (query.cursor === 'bad') return { status: 400, data: apiError };
     if (method === 'DELETE') return { status: 204 };
+    if (method === 'GET' && url.pathname === '/api/v1/opportunities') {
+        if (query.category === 'hackathon') return { status: 503, data: { error: 'Unavailable' } };
+        if (query.limit === '100') return { data: query.cursor ? { items: [second], nextCursor: null } : { items: [first], nextCursor: 'page-2' } };
+        if (query.limit === '5' && !query.status) return { data: { items: [first, second], nextCursor: null } };
+    }
+    if (url.pathname === '/api/v1/analytics') return { data: { ...analytics, weeklyBreakdown: [1, 2, 3] } };
+    if (url.pathname === '/api/v1/opportunities/rounds/upcoming'
+        && Date.parse(query.to) - Date.parse(query.from) === 14 * 86_400_000) return { data: [] };
     if (method === 'GET' && url.pathname.startsWith('/api/v1/interview-prep/')) return { data: { prep: null } };
     return { data: { auth, path: url.pathname, query, method, body } };
 });
@@ -61,6 +83,16 @@ it('advertises every tool with an input schema, all resources, and all prompts',
     const result = await client.listTools();
     expect(result.tools.map(({ name }) => name).sort()).toEqual(tools.sort());
     expect(result.tools.every(({ inputSchema }) => inputSchema.type === 'object')).toBe(true);
+    expect(result.tools.every(({ annotations }) => annotations?.openWorldHint === false)).toBe(true);
+    const annotations = Object.fromEntries(result.tools.map(({ name, annotations }) => [name, annotations]));
+    expect(annotations.get_workspace_snapshot).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+    expect(annotations.create_opportunity).toEqual({ readOnlyHint: false, destructiveHint: false, openWorldHint: false });
+    expect(annotations.mark_notification_read).toEqual({ readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+    expect(annotations.upsert_interview_prep).toEqual(annotations.mark_notification_read);
+    for (const { name, inputSchema } of result.tools.filter(({ name }) => name.startsWith('delete_') || name === 'revoke_share_link')) {
+        expect(annotations[name]).toEqual({ readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false });
+        expect(inputSchema.properties?.confirm).toMatchObject({ type: 'boolean' });
+    }
     expect((await client.listResources()).resources.map(({ uri }) => uri).sort()).toEqual([
         'futuretracker://analytics', 'futuretracker://me', 'futuretracker://opportunities', 'futuretracker://upcoming-rounds',
     ]);
@@ -82,7 +114,90 @@ it('executes tools over the protocol and returns JSON, including an empty respon
         .toMatchObject({ path: `/api/v1/opportunities/${id}/rounds`, body: { round_type: 'technical', scheduled_time: '13:05' } });
     expect(textData(await client.callTool({ name: 'upsert_interview_prep', arguments: { opportunityId: id, company_research: 'Research' } })))
         .toMatchObject({ path: `/api/v1/interview-prep/${id}`, method: 'POST', body: { company_research: 'Research' } });
-    expect(textData(await client.callTool({ name: 'delete_opportunity', arguments: { id } }))).toBeNull();
+    expect(textData(await client.callTool({ name: 'delete_opportunity', arguments: { id, confirm: true } }))).toBeNull();
+});
+
+it('requires explicit confirmation to delete or revoke, without calling the API', async () => {
+    upstream.mockClear();
+    for (const name of ['delete_opportunity', 'revoke_share_link']) {
+        for (const args of [{ id }, { id, confirm: false }]) {
+            const result = await client.callTool({ name, arguments: args });
+            expect(result.isError).toBe(true);
+            expect(textData(result)).toMatchObject({ guardrail: 'confirmation_required', action: name, target: { id } });
+        }
+    }
+    expect(upstream).not.toHaveBeenCalled();
+    expect(textData(await client.callTool({ name: 'revoke_share_link', arguments: { id, confirm: true } }))).toBeNull();
+    expect(upstream).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', path: `/api/v1/share-links/${id}` }));
+});
+
+it('allows reads in read-only mode and blocks all mutation paths before API access', async () => {
+    vi.stubEnv('FUTURESTACK_READ_ONLY', 'true');
+    try {
+        upstream.mockClear();
+        for (const [name, args] of [
+            ['create_opportunity', { title: 'Engineer' }],
+            ['track_application', { title: 'Engineer' }],
+            ['delete_opportunity', { id, confirm: true }],
+            ['mark_notification_read', { id }],
+        ] as const) {
+            const result = await client.callTool({ name, arguments: args });
+            expect(result.isError).toBe(true);
+            expect(textData(result)).toEqual({ guardrail: 'read_only_mode', message: 'Server is running in FUTURESTACK_READ_ONLY=true mode.' });
+        }
+        expect(upstream).not.toHaveBeenCalled();
+        expect(textData(await client.callTool({ name: 'get_me' }))).toMatchObject({ method: 'GET', path: '/api/v1/me' });
+    } finally {
+        vi.unstubAllEnvs();
+    }
+});
+
+it('summarizes the workspace with recent opportunities and a 14-day round window', async () => {
+    upstream.mockClear();
+    vi.setSystemTime(new Date('2026-12-12T23:30:00Z'));
+    try {
+        expect(textData(await client.callTool({ name: 'get_workspace_snapshot' }))).toEqual({
+            me: { method: 'GET', path: '/api/v1/me', auth: `Bearer ${key}`, query: {} },
+            analytics, upcomingRounds: [],
+            recentOpportunities: [first, second].map(({ id, title, link }) => ({ id, title, link })),
+        });
+        expect(upstream).toHaveBeenCalledTimes(4);
+        expect(upstream).toHaveBeenCalledWith(expect.objectContaining({
+            path: '/api/v1/opportunities/rounds/upcoming', query: { from: '2026-12-12', to: '2026-12-26' },
+        }));
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+it('finds opportunities case-insensitively across pages, honoring filters and returning empty matches', async () => {
+    upstream.mockClear();
+    for (const [query, match] of [['CLOUD', first], ['PLATFORM', first], ['dEVEL', second], ['EXAMPLE.COM/SECOND', second]]) {
+        const result = await client.callTool({ name: 'find_opportunities', arguments: { query, status: 'applied', category: 'internship' } });
+        expect(textData(result)).toEqual({ items: [match] });
+    }
+    expect(upstream).toHaveBeenCalledWith(expect.objectContaining({
+        query: { cursor: 'page-2', limit: '100', status: 'applied', category: 'internship' },
+    }));
+    expect(textData(await client.callTool({ name: 'find_opportunities', arguments: { query: 'missing' } }))).toEqual({ items: [] });
+    const error = await client.callTool({ name: 'find_opportunities', arguments: { query: 'x', category: 'hackathon' } });
+    expect(error.isError).toBe(true);
+    expect(textData(error)).toMatchObject({ status: 503, response: { error: 'Unavailable' } });
+});
+
+it('tracks applications without duplicate writes and favors exact links over title matches', async () => {
+    upstream.mockClear();
+    expect(textData(await client.callTool({ name: 'track_application', arguments: { title: 'eNgInEeR' } })))
+        .toEqual({ duplicateFound: true, existing: first });
+    expect(textData(await client.callTool({ name: 'track_application', arguments: { title: 'Engineer', link: second.link, updateIfExists: false } })))
+        .toEqual({ duplicateFound: true, existing: second });
+    expect(upstream.mock.calls.every(([call]) => call.method === 'GET')).toBe(true);
+    expect(textData(await client.callTool({ name: 'track_application', arguments: { title: 'Engineer', link: second.link, updateIfExists: true } })))
+        .toMatchObject({ duplicateFound: true, updated: true, opportunity: {
+            method: 'PATCH', path: `/api/v1/opportunities/${second.id}`, body: { title: 'Engineer', link: second.link },
+        } });
+    expect(textData(await client.callTool({ name: 'track_application', arguments: { title: 'New job' } })))
+        .toMatchObject({ duplicateFound: false, created: true, opportunity: { method: 'POST', body: { title: 'New job' } } });
 });
 
 it('returns backend error details and rejects invalid inputs', async () => {
@@ -115,25 +230,70 @@ it('reads the 30-day resource and renders a prompt', async () => {
     expect(prompt.messages[0].content).toMatchObject({ type: 'text', text: expect.stringContaining('Engineer') });
 });
 
-it('serves stateless HTTP requests with isolated credentials and an optional fallback', async () => {
-    const http = createHttpServer({ baseUrl: `${api.url}/api/v1`, apiKey: key });
+it('requires per-request credentials on stateless HTTP and isolates clients', async () => {
+    vi.stubEnv('FUTURESTACK_API_KEY', key);
+    const http = createHttpServer({ baseUrl: `${api.url}/api/v1` });
     const url = await listen(http);
     const clients: Client[] = [];
     try {
         expect(await fetch(`${url}/health`).then((res) => res.json())).toEqual({ status: 'ok' });
         expect((await fetch(`${url}/mcp`, { headers: { Origin: 'https://example.com' } })).status).toBe(403);
         expect((await fetch(`${url}/mcp`, { headers: { Authorization: 'Bearer invalid' } })).status).toBe(401);
+        expect((await fetch(`${url}/mcp`)).status).toBe(401);
+        expect((await fetch(`${url}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status).toBe(401);
 
-        const requests = [{ Authorization: `Bearer ${otherKey}` }, { 'X-API-Key': otherKey }, {}] as Record<string, string>[];
+        const requests = [{ Authorization: `Bearer ${otherKey}` }, { 'X-API-Key': key }] as Record<string, string>[];
         const credentials = await Promise.all(requests.map(async (headers) => {
             const client = new Client({ name: 'http-test', version: '1.0.0' });
             clients.push(client);
             await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers } }));
             return textData(await client.callTool({ name: 'get_me', arguments: {} })).auth;
         }));
-        expect(credentials).toEqual([`Bearer ${otherKey}`, `Bearer ${otherKey}`, `Bearer ${key}`]);
+        expect(credentials).toEqual([`Bearer ${otherKey}`, `Bearer ${key}`]);
+
+        const modern = await fetch(`${url}/mcp`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${otherKey}`, 'Content-Type': 'application/json',
+                Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': revision,
+                'Mcp-Method': 'tools/call', 'Mcp-Name': 'get_me',
+            },
+            body: JSON.stringify(modernRequest('tools/call', { name: 'get_me', arguments: {} })),
+        });
+        const { result, error } = await modern.json();
+        expect(modern.status, JSON.stringify(error)).toBe(200);
+        expect(error).toBeUndefined();
+        expect(textData(result)).toMatchObject({ auth: `Bearer ${otherKey}`, path: '/api/v1/me' });
     } finally {
+        vi.unstubAllEnvs();
         await Promise.all(clients.map((client) => client.close()));
         await close(http);
+    }
+});
+
+it('discovers and calls tools over 2026-07-28 stdio without a legacy handshake', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const handle = serveStdio(() => createFutureTrackerMcpServer(new FutureTrackerClient({ baseUrl: `${api.url}/api/v1`, apiKey: key })), {
+        transport: new StdioServerTransport(input, output),
+    });
+    const stdout = createInterface({ input: output });
+    const lines = stdout[Symbol.asyncIterator]();
+    try {
+        input.write(JSON.stringify(modernRequest('server/discover')) + '\n');
+        const discovery = JSON.parse((await lines.next()).value);
+        expect(discovery.error).toBeUndefined();
+        expect(discovery).toMatchObject({
+            id: 1, result: { supportedVersions: expect.arrayContaining([revision]), capabilities: { tools: {} } },
+        });
+        input.write(JSON.stringify(modernRequest('tools/call', { name: 'get_me', arguments: {} }, 2)) + '\n');
+        const response = JSON.parse((await lines.next()).value);
+        expect(response.id).toBe(2);
+        expect(textData(response.result)).toMatchObject({ auth: `Bearer ${key}`, path: '/api/v1/me' });
+    } finally {
+        stdout.close();
+        await handle.close();
+        input.destroy();
+        output.destroy();
     }
 });

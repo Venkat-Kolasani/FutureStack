@@ -1,5 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
+import type { GetPromptResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { id } from './tools/shared.js';
 
@@ -10,14 +9,14 @@ function userMessage(text: string): GetPromptResult {
 export function registerPrompts(server: McpServer) {
     server.registerPrompt('track_job_application', {
         description: 'Record an application you have already submitted.',
-        argsSchema: { title: z.string().min(1).max(200).describe('Company and role') },
+        argsSchema: z.object({ title: z.string().min(1).max(200).describe('Company and role') }),
     }, ({ title }) => userMessage(
         `Help me record my application for ${JSON.stringify(title)}. Check my existing opportunities to avoid duplicates. Ask for missing details instead of guessing, then use create_opportunity or update_opportunity as appropriate. Do not submit a new application.`,
     ));
 
     server.registerPrompt('prepare_for_interview', {
         description: 'Build an interview study plan from a tracked internship and its preparation notes.',
-        argsSchema: { opportunityId: id },
+        argsSchema: z.object({ opportunityId: id }),
     }, ({ opportunityId }) => userMessage(
         `Help me prepare for the interview for opportunity ${opportunityId}. Read the opportunity, interview rounds, and existing interview prep. Suggest practice questions, technical topics, and STAR stories tailored to the next round. Ask before saving new prep notes.`,
     ));

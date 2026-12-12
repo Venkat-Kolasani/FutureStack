@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { FutureTrackerApiError, type FutureTrackerClient, type ApiRequest } from '../client.js';
 
@@ -26,21 +26,47 @@ export function tool<S extends z.ZodRawShape>(
     inputSchema: z.ZodObject<S>,
     run: (input: z.output<z.ZodObject<S>>, client: FutureTrackerClient) => Promise<unknown>,
     method: NonNullable<ApiRequest['method']> = 'GET',
+    idempotent = method === 'GET',
 ) {
-    server.registerTool<z.ZodRawShape, z.ZodObject<S>>(name, {
-        description, inputSchema,
-        annotations: { readOnlyHint: method === 'GET', destructiveHint: method === 'DELETE' || method === 'PUT' || method === 'PATCH' },
-    }, async (input) => {
+    const readOnly = method === 'GET';
+    const destructive = name.startsWith('delete_') || name === 'revoke_share_link';
+    const annotations = {
+        readOnlyHint: readOnly, destructiveHint: destructive, openWorldHint: false,
+        ...(destructive || idempotent ? { idempotentHint: !destructive } : {}),
+    };
+    const result = (data: unknown, isError = false): CallToolResult => ({
+        ...(isError ? { isError } : {}), content: [{ type: 'text', text: JSON.stringify(data) }],
+    });
+    const runTool = async (input: z.output<z.ZodObject<S>>, confirm?: boolean) => {
+        if (!readOnly && process.env.FUTURESTACK_READ_ONLY === 'true') {
+            return result({ guardrail: 'read_only_mode', message: 'Server is running in FUTURESTACK_READ_ONLY=true mode.' }, true);
+        }
+        if (destructive && confirm !== true) {
+            return result({
+                guardrail: 'confirmation_required', action: name, target: input,
+                message: 'Destructive action blocked by guardrail. Re-call with confirm: true to proceed.',
+            }, true);
+        }
         try {
-            return { content: [{ type: 'text', text: JSON.stringify(await run(input, client)) }] };
+            return result(await run(input, client));
         } catch (error) {
             const message = error instanceof Error ? error.message : 'FutureTracker request failed.';
             const data = error instanceof FutureTrackerApiError
                 ? { error: message, status: error.status, response: error.response }
                 : { error: message };
-            return { isError: true, content: [{ type: 'text', text: JSON.stringify(data) }] };
+            return result(data, true);
         }
-    });
+    };
+    if (destructive) {
+        const guarded = inputSchema.extend({ confirm: z.boolean().optional().describe('Set true after confirming this deletion or revocation.') });
+        server.registerTool(name, { description, inputSchema: guarded, annotations },
+            (input) => {
+                const { confirm, ...target } = input as Record<string, unknown>;
+                return runTool(target as z.output<z.ZodObject<S>>, confirm === true);
+            });
+    } else {
+        server.registerTool(name, { description, inputSchema, annotations }, (input) => runTool(input));
+    }
 }
 
 export const empty = z.object({});
@@ -50,9 +76,10 @@ export function route<S extends z.ZodRawShape>(
     method: NonNullable<ApiRequest['method']>,
     path: string | ((input: z.output<z.ZodObject<S>>) => string),
     payload?: (input: z.output<z.ZodObject<S>>) => Omit<ApiRequest, 'method'>,
+    idempotent?: boolean,
 ) {
     tool(ctx, name, description, schema, (input, client) => client.request(
         typeof path === 'string' ? path : path(input),
         { method, ...payload?.(input) },
-    ), method);
+    ), method, idempotent);
 }

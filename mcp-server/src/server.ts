@@ -1,7 +1,8 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer } from '@modelcontextprotocol/server';
 import type { FutureTrackerClient } from './client.js';
 import { registerPrompts } from './prompts.js';
 import { registerResources } from './resources.js';
+import { registerAgentHelpers } from './tools/agent-helpers.js';
 import { registerDocuments } from './tools/documents.js';
 import { registerHackathons } from './tools/hackathons.js';
 import { registerInterviewPrep } from './tools/interview-prep.js';
@@ -20,6 +21,7 @@ export function createFutureTrackerMcpServer(client: FutureTrackerClient) {
     registerProgress(ctx);
     registerDocuments(ctx);
     registerWorkspace(ctx);
+    registerAgentHelpers(ctx);
     registerResources(ctx);
     registerPrompts(server);
     return server;
