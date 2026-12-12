@@ -191,7 +191,7 @@ export function placementMarkdown() {
   const rows = PLACEMENT_COMPANIES.map((company) => {
     const offers = company.offers.map((offer) => `${offer.label} × ${offer.count}`).join('; ');
     const flags = [company.provisional && 'provisional, not counted', isOffCampus(company) && 'off-campus'].filter(Boolean).join(', ');
-    return `| [${company.name}](${pageUrl}#${companySlug(company.name)}) | ${offers.replace(/\|/g, '/')} | ${selectionCount(company)} | ${flags} |`;
+    return `| [${company.name}](${pageUrl}#${companySlug(company.name)}) | ${offers.replace(/\|/g, '/')} | ${selectionCount(company)} | ${[flags, company.note].filter(Boolean).join('; ').replace(/\|/g, '/')} |`;
   });
   const faq = placementFaq().map(({ question, answer }) => `### ${question}\n\n${answer}`).join('\n\n');
   return `# ${PLACEMENT_TITLE}

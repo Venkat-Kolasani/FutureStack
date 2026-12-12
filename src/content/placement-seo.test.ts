@@ -4,6 +4,7 @@ import { PLACEMENT_COMPANIES, PLACEMENT_SUMMARY, selectionCount } from './placem
 import { COUNTED_COMPANIES, PLACEMENT_DESCRIPTION, companySlug, placementCsv, placementFaq, placementJson, placementJsonLd, placementMarkdown } from './placement-seo';
 
 const REG_NO = /AP\d{11}/;
+const byNote = (name: string) => PLACEMENT_COMPANIES.find((company) => company.name === name)?.note ?? 'missing note';
 
 test('gives every company a unique anchor slug', () => {
   const slugs = PLACEMENT_COMPANIES.map((company) => companySlug(company.name));
@@ -54,6 +55,7 @@ test('lists every company in the Markdown copy with a deep link', () => {
     expect(markdown).toContain(`#${companySlug(company.name)}) | `);
     expect(markdown).toContain(`| ${selectionCount(company)} |`);
   }
+  expect(markdown).toContain(byNote('Mozark.ai'));
   expect(REG_NO.test(markdown)).toBe(false);
 });
 
