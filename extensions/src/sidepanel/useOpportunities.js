@@ -3,6 +3,7 @@ import { listOpportunities, updateOpportunity } from '../lib/api.js';
 import { scanDuplicatePages } from '../lib/duplicateScan.js';
 import { findDuplicateOpportunity } from '../lib/extractJob.js';
 import { sanitizeLink } from '../lib/opportunityFields.js';
+import { recordRecentOpportunity } from '../lib/recentOpportunities.js';
 
 export function useOpportunities(getToken, link, title, ready) {
   const [items, setItems] = useState(null);
@@ -73,11 +74,7 @@ export function useOpportunities(getToken, link, title, ready) {
   }, [attempt, cursor, getSessionToken, link, needsScan, recentMatch, title]);
 
   function record(item, created = false) {
-    setItems((previous) => {
-      const list = previous || [];
-      if (created) return [item, ...list.filter((entry) => entry.id !== item.id)].slice(0, 50);
-      return list.map((entry) => entry.id === item.id ? item : entry);
-    });
+    setItems((previous) => recordRecentOpportunity(previous, item, created));
     setScan((previous) => previous?.match?.id === item.id ? { ...previous, match: item } : previous);
   }
 
@@ -94,7 +91,7 @@ export function useOpportunities(getToken, link, title, ready) {
   }
 
   return {
-    items,
+    items: items?.slice(0, 50) ?? null,
     duplicate: exactMatch || (needsScan
       ? currentScan?.match || (currentScan?.error ? recentMatch : null)
       : recentMatch) || null,
