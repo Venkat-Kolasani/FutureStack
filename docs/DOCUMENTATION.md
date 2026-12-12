@@ -287,6 +287,7 @@ erDiagram
 | `share_links` | Snapshot metadata, hashed token, encrypted recoverable token, passcode data, expiry, status, and views. | Sharing is isolated from live dashboard authorization. |
 | `resume_ai_checks`, `user_ai_settings` | Persisted AI result and encrypted per-user settings. | AI runs can be shown later without repeating paid work. |
 | `progress_tracks`, `progress_logs` | User-owned learning tracks and one daily log per track, with flexible track-specific JSON metadata. | The normalized track/log relationship supports history and yearly heatmaps without a table per learning template. |
+| `placement_private.companies`, `students`, `selections` | The SRM AP 2027 placement records reconciled from the placement cell's result emails: student names and registration numbers, each announced selection with its package, stipend, offer type and whether it counts toward the public totals, plus `student_offers` and `overlap_summary` views. | The public tracker reads only the name-free counts in `src/content/placements.ts`. The schema is not exposed through the Data API, `anon` and `authenticated` have no grants, and RLS is enabled with no policies, so the rows are readable only from the Supabase dashboard or with the service role. Rows are loaded by hand, never from the repository. |
 
 ### Why PostgreSQL and migrations?
 
