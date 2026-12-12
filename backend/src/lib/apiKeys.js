@@ -17,7 +17,7 @@ function generateApiKey() {
 }
 
 async function resolveApiKeyUser(rawKey) {
-    if (!isApiKeyToken(rawKey)) return null;
+    if (!isApiKeyToken(rawKey) || !/^ft_live_[A-Za-z0-9_-]{43}$/.test(rawKey)) return null;
 
     const { data: key, error: keyError } = await supabase
         .from('user_api_keys')

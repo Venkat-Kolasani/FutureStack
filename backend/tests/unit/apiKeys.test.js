@@ -31,6 +31,15 @@ it.each([undefined, 'clerk-jwt'])('skips lookup for a non-key credential (%s)', 
     expect(mockFrom).not.toHaveBeenCalled();
 });
 
+it.each(['ft_live_', 'ft_live_short', rawKey + 'a', rawKey.slice(0, -1) + '!'])(
+    'rejects malformed prefixed credentials before lookup (%s)',
+    async (token) => {
+        expect(isApiKeyToken(token)).toBe(true);
+        await expect(resolveApiKeyUser(token)).resolves.toBeNull();
+        expect(mockFrom).not.toHaveBeenCalled();
+    },
+);
+
 it('resolves the owning user and starts a best-effort usage update', async () => {
     const lookup = createChain({ data: key, error: null });
     const owner = createChain({ data: user, error: null });
