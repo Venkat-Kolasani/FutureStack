@@ -1,13 +1,13 @@
 import { PLACEMENT_COMPANIES, PLACEMENT_SUMMARY, countedSelections, highestCtc, selectionCount } from './placements';
 
-describe('supplied SRM AP community snapshot', () => {
+describe('SRM AP placement results checked against result announcements', () => {
   it('preserves company coverage and reported selection totals without inventing unique students', () => {
-    expect(PLACEMENT_SUMMARY).toEqual({ companies: 69, selections: 445, selectionsExcludingMassHiring: 219, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
-    expect(new Set(PLACEMENT_COMPANIES.map((company) => company.name)).size).toBe(69);
+    expect(PLACEMENT_SUMMARY).toEqual({ companies: 71, selections: 447, selectionsExcludingMassHiring: 221, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
+    expect(new Set(PLACEMENT_COMPANIES.map((company) => company.name)).size).toBe(71);
     const totals = Object.fromEntries(['Higher packages', 'Other companies', 'CTC undisclosed', 'Mass recruitment'].map((group) => [
       group, PLACEMENT_COMPANIES.filter((company) => company.group === group).reduce((sum, company) => sum + countedSelections(company), 0),
     ]));
-    expect(totals).toEqual({ 'Higher packages': 114, 'Other companies': 88, 'CTC undisclosed': 17, 'Mass recruitment': 226 });
+    expect(totals).toEqual({ 'Higher packages': 120, 'Other companies': 90, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
   });
 
   it('keeps HCL visible as provisional without adding it to any selection total', () => {
@@ -22,7 +22,9 @@ describe('supplied SRM AP community snapshot', () => {
   it('retains each mass-recruitment package band and the separate Infosys campaign', () => {
     const tcs = PLACEMENT_COMPANIES.find((company) => company.name === 'TCS')!;
     expect(tcs.offers.map(({ label, count }) => ({ label, count }))).toEqual([
-      { label: '3.46 LPA', count: 45 }, { label: '7.09 LPA', count: 106 }, { label: '9.09 LPA', count: 75 },
+      { label: '3.46 LPA · Ninja', count: 43 }, { label: '3.62 LPA · Ninja, M.Tech', count: 2 },
+      { label: '7.09 LPA · Digital', count: 102 }, { label: '7.39 LPA · Digital, M.Tech', count: 4 },
+      { label: '9.09 LPA · Prime', count: 73 }, { label: '11.59 LPA · Prime, M.Tech', count: 2 },
     ]);
     const infosys = PLACEMENT_COMPANIES.find((company) => company.name === 'Infosys')!;
     expect(infosys.offers.filter((offer) => offer.label.includes('HackWithInfy')).map((offer) => offer.count)).toEqual([4, 6]);
@@ -30,11 +32,14 @@ describe('supplied SRM AP community snapshot', () => {
 
   it('does not convert monthly stipends, pending PPOs or unknown CTC to annual packages', () => {
     const autodesk = PLACEMENT_COMPANIES.find((company) => company.name === 'Autodesk')!;
-    expect(autodesk.offers[1]).toEqual({ label: '₹55,000/month · CTC unconfirmed', count: 2, kind: 'undisclosed' });
+    expect(autodesk.offers[1]).toEqual({ label: '₹55,000/month stipend · CTC to be informed', count: 2, kind: 'undisclosed' });
     expect(highestCtc(autodesk)).toBe(40);
     const bny = PLACEMENT_COMPANIES.find((company) => company.name === 'BNY Mellon')!;
-    expect(bny.offers[0].label).toBe('PPO not received');
+    expect(bny.offers[0]).toMatchObject({ label: 'Summer internship · ₹75,000/month stipend · no PPO announced', kind: 'internship' });
     expect(highestCtc(bny)).toBe(0);
     expect(PLACEMENT_COMPANIES.find((company) => company.name === 'Flipkart')?.offers[0].kind).toBe('internship');
+    const fidelity = PLACEMENT_COMPANIES.find((company) => company.name === 'Fidelity Investments')!;
+    expect(fidelity.offers.map(({ count, minLpa, kind }) => ({ count, minLpa, kind }))).toEqual([{ count: 1, minLpa: 12, kind: undefined }, { count: 1, minLpa: undefined, kind: 'internship' }]);
+    expect(fidelity.offers[0].label).toMatch(/PPO after summer internship/);
   });
 });

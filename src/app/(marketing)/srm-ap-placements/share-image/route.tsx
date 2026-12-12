@@ -11,6 +11,6 @@ export function GET() {
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}><span style={{ fontSize: 72, lineHeight: 1.02, letterSpacing: -3 }}>SRM AP</span><span style={{ fontSize: 64, lineHeight: 1.08, letterSpacing: -3 }}>Placement Tracker</span><span style={{ fontSize: 24, color: '#59665e', marginTop: 24 }}>Companies, packages, and reported selections.</span></div>
       <div style={{ display: 'flex', flexDirection: 'column', background: '#162923', color: '#d7ef8b', padding: '30px 36px', borderRadius: 20, width: 280 }}><span style={{ fontSize: 58 }}>{PLACEMENT_SUMMARY.highestLpa} LPA</span><span style={{ fontSize: 18, color: '#dde5d6', marginTop: 8 }}>Upper reported range</span><span style={{ fontSize: 48, marginTop: 25 }}>{PLACEMENT_SUMMARY.companies}</span><span style={{ fontSize: 18, color: '#dde5d6' }}>Companies to explore</span></div>
     </div>
-    <div style={{ display: 'flex', borderTop: '1px solid #bdc8b4', paddingTop: 22, justifyContent: 'space-between', fontSize: 17, color: '#59665e' }}><span>Community snapshot · Not an official university report</span><span>futuretracker.online</span></div>
+    <div style={{ display: 'flex', borderTop: '1px solid #bdc8b4', paddingTop: 22, justifyContent: 'space-between', fontSize: 17, color: '#59665e' }}><span>Checked against placement cell results · Not an official university report</span><span>futuretracker.online</span></div>
   </div>, size);
 }

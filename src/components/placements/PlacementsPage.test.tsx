@@ -4,12 +4,12 @@ import PlacementsPage from '@/app/(marketing)/srm-ap-placements/page';
 test('shows selection totals with and without mass hiring, excluding provisional HCL', () => {
   render(<PlacementsPage />);
   const snapshot = screen.getByRole('region', { name: 'Snapshot at a glance' });
-  expect(within(snapshot).getByText(/^445/)).toBeInTheDocument();
+  expect(within(snapshot).getByText(/^447/)).toBeInTheDocument();
   expect(within(snapshot).getByText(/Excludes HCL/)).toBeInTheDocument();
   const breakdown = screen.getByRole('region', { name: 'With and without mass hiring' });
-  expect(within(breakdown).getByText('219', { selector: 'dd' })).toBeInTheDocument();
+  expect(within(breakdown).getByText('221', { selector: 'dd' })).toBeInTheDocument();
   expect(within(breakdown).getByText('226', { selector: 'dd' })).toBeInTheDocument();
-  expect(within(breakdown).getByText('445', { selector: 'dd' })).toBeInTheDocument();
+  expect(within(breakdown).getByText('447', { selector: 'dd' })).toBeInTheDocument();
   const hcl = screen.getByRole('complementary', { name: 'HCL Technologies provisional count' });
   expect(within(hcl).getByText(/^241/)).toBeInTheDocument();
   expect(within(hcl).getByText('NOT FINAL · EXCLUDED FROM TOTALS')).toBeInTheDocument();
@@ -24,11 +24,12 @@ test('attributes the snapshot to the contributor-supplied original Reddit post',
   expect(screen.queryByText(/original post URL and publication date were not supplied/)).not.toBeInTheDocument();
 });
 
-test('uses the placement tracker identity and states internship-only and off-campus uncertainty', () => {
+test('uses the placement tracker identity and states that counts include internships and PPOs', () => {
   render(<PlacementsPage />);
   expect(screen.getByRole('heading', { level: 1, name: /SRM AP.*Placement Tracker/ })).toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: /SRM AP Placement Tracker.*by FutureTracker/ })).toHaveLength(2);
-  expect(screen.getByText(/not exclusively confirmed full-time, on-campus placements/)).toBeInTheDocument();
+  expect(screen.getByText(/checked against the SRM AP placement cell’s result announcements\. The starting list/)).toBeInTheDocument();
+  expect(screen.getByText(/Counts include summer internships and PPO conversions/)).toBeInTheDocument();
 });
 
 test('shows the approximate number of students sitting for placements without deriving a rate', () => {
@@ -42,8 +43,8 @@ test('shows the approximate number of students sitting for placements without de
 test('lists offers by tier, with mass hiring separate, adding up to the counted total', () => {
   render(<PlacementsPage />);
   const tiers = screen.getByRole('list', { name: 'Offers by tier' });
-  const expected = [['Marquee', '17'], ['Super Dream', '58'], ['Dream', '102'], ['Regular / other', '12'], ['Annual CTC undisclosed', '30'], ['Mass hiring', '226']];
+  const expected = [['Marquee', '17'], ['Super Dream', '64'], ['Dream', '104'], ['Regular / other', '13'], ['Annual CTC undisclosed', '23'], ['Mass hiring', '226']];
   const items = within(tiers).getAllByRole('listitem');
   expect(items.map((item) => [item.querySelector('span')!.textContent, item.querySelector('strong')!.textContent])).toEqual(expected);
-  expect(expected.reduce((sum, [, count]) => sum + Number(count), 0)).toBe(445);
+  expect(expected.reduce((sum, [, count]) => sum + Number(count), 0)).toBe(447);
 });
