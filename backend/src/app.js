@@ -9,6 +9,7 @@ const mongoSanitize = require('express-mongo-sanitize');
 const { randomUUID } = require('crypto');
 
 const { requireAuth } = require('./middleware/auth');
+const { isApiKeyToken } = require('./lib/apiKeys');
 const { supabase } = require('./lib/supabase');
 const { getReminderEmailConfig } = require('./lib/reminderEmail');
 const opportunitiesRoutes = require('./routes/opportunities');
@@ -179,6 +180,25 @@ const writeLimiterOptions = {
 };
 const writeOperationsLimiter = rateLimit(writeLimiterOptions);
 const apiKeyManagementWriteLimiter = rateLimit(writeLimiterOptions);
+const patAuthLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    standardHeaders: false,
+    legacyHeaders: false,
+    skip: (req) => (
+        req.headers['x-api-key'] === undefined && !isApiKeyToken(req.headers.authorization?.split(' ')[1])
+    ),
+    handler: (req, res) => {
+        const retryAfterSeconds = Math.max(1, Math.ceil((req.rateLimit.resetTime.getTime() - Date.now()) / 1000));
+        res.set('Retry-After', String(retryAfterSeconds));
+        res.status(429).json({
+            error: 'Rate Limit Exceeded',
+            code: 'PAT_AUTH_RATE_LIMIT',
+            message: 'Too many API key authentication attempts. Please wait before trying again.',
+            retryAfterSeconds,
+        });
+    },
+});
 
 if (process.env.NODE_ENV === 'development') {
     app.use((req, res, next) => {
@@ -330,6 +350,7 @@ apiRouter.get('/health/deps', async (req, res) => {
     });
 });
 
+apiRouter.use(patAuthLimiter);
 apiRouter.use('/opportunities', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, opportunitiesRoutes);
 apiRouter.use('/analytics', requireAuth, authenticatedReadLimiter, analyticsRoutes);
 apiRouter.use('/documents', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, documentsRoutes);
@@ -343,7 +364,7 @@ apiRouter.use('/notifications', requireAuth, authenticatedReadLimiter, writeOper
 apiRouter.use('/notification-preferences', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, notificationPreferencesRoutes);
 apiRouter.use('/progress', requireAuth, authenticatedReadLimiter, writeOperationsLimiter, progressRoutes);
 apiRouter.use('/api-keys', requireAuth, requireClerkSession, authenticatedReadLimiter, apiKeyManagementWriteLimiter, apiKeysRoutes);
-apiRouter.use('/admin/jobs', requireAuth, authenticatedReadLimiter, adminJobsRoutes);
+apiRouter.use('/admin/jobs', requireAuth, requireClerkSession, authenticatedReadLimiter, adminJobsRoutes);
 apiRouter.use('/internal/jobs', internalJobsRoutes);
 
 apiRouter.get('/me', requireAuth, authenticatedReadLimiter, (req, res) => {

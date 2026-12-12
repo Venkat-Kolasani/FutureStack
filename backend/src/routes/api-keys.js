@@ -9,7 +9,7 @@ const KEY_FIELDS = 'id, name, key_prefix, scopes, last_used_at, expires_at, revo
 
 function requireClerkSession(req, res, next) {
     if (req.auth?.authMethod === 'api_key') {
-        return res.status(403).json({ error: 'Forbidden', message: 'A Clerk session is required to manage API keys.' });
+        return res.status(403).json({ error: 'Forbidden', message: 'A Clerk session is required.' });
     }
     res.set('Cache-Control', 'no-store');
     return next();

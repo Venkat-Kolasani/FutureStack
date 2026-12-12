@@ -63,6 +63,48 @@ it.each([null, { ...lookupKey, expires_at: '2000-01-01T00:00:00Z' }])('rejects a
     expect(mockFrom).toHaveBeenCalledTimes(1);
 });
 
+it('limits PAT attempts per IP across credential headers and API versions before database lookup', async () => {
+    const ip = '192.0.2.10';
+    for (let attempt = 0; attempt < 60; attempt++) {
+        mockFrom.mockReturnValueOnce(createChain({ data: null, error: null }));
+        const res = attempt % 2
+            ? await request(app).get(mePath).set('X-API-Key', rawKey).set('X-Forwarded-For', ip)
+            : await request(app).get('/api/me').set('Authorization', `Bearer ${rawKey}`).set('X-Forwarded-For', ip);
+        expect(res.status).toBe(401);
+    }
+    expect(mockFrom).toHaveBeenCalledTimes(60);
+    const blocked = await request(app).get(mePath).set('X-API-Key', rawKey).set('X-Forwarded-For', ip);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.code).toBe('PAT_AUTH_RATE_LIMIT');
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    expect(mockFrom).toHaveBeenCalledTimes(60);
+
+    usePat();
+    const otherIp = await request(app).get(mePath).set('X-API-Key', rawKey).set('X-Forwarded-For', '192.0.2.11');
+    expect(otherIp.status).toBe(200);
+    const clerk = await request(app).get(mePath).set('Authorization', `Bearer ${clerkToken}`).set('X-Forwarded-For', ip);
+    expect(clerk.status).toBe(200);
+});
+
+it('lets a Clerk job admin list dead jobs but denies a PAT belonging to the same admin', async () => {
+    const previous = process.env.JOB_ADMIN_USER_IDS;
+    process.env.JOB_ADMIN_USER_IDS = TEST_AUTH.internalUserId;
+    try {
+        usePat();
+        const path = '/api/v1/admin/jobs/dead';
+        const pat = await request(app).get(path).set('X-API-Key', rawKey);
+        expect(pat.status).toBe(403);
+        expect(mockFrom).not.toHaveBeenCalledWith('notification_jobs');
+        mockFrom.mockReturnValueOnce(createChain({ data: [], error: null }));
+        const clerk = await request(app).get(path).set('Authorization', `Bearer ${clerkToken}`);
+        expect(clerk.status).toBe(200);
+        expect(clerk.body).toEqual({ jobs: [] });
+    } finally {
+        if (previous === undefined) delete process.env.JOB_ADMIN_USER_IDS;
+        else process.env.JOB_ADMIN_USER_IDS = previous;
+    }
+});
+
 it('allows X-API-Key in CORS preflight', async () => {
     const res = await request(app).options(mePath)
         .set('Origin', 'chrome-extension://ocadhiiiainnijhhimhmpagfdmfcnfmj')
