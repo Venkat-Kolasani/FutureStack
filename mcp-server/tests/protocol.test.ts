@@ -41,6 +41,7 @@ get_workspace_snapshot find_opportunities track_application
 const apiError = { error: 'Validation Error', details: [{ field: 'cursor', message: 'Invalid cursor' }] };
 const first = { id, title: 'Engineer', description: 'Cloud', notes: 'Platform team', link: 'https://example.com/first' };
 const second = { id: '00000000-0000-4000-8000-000000000002', title: 'Developer', link: 'https://example.com/second' };
+const companyA = { id: '00000000-0000-4000-8000-000000000003', title: 'Software Engineer Intern', link: 'https://company-a.example/jobs/1' };
 const analytics = { total: 2, statusCounts: { applied: 2 }, categoryCounts: { internship: 2 }, metrics: { inProgress: 2 } };
 const upstream = vi.fn();
 const api = await mockApi(({ auth, url, method, body }) => {
@@ -50,7 +51,7 @@ const api = await mockApi(({ auth, url, method, body }) => {
     if (method === 'DELETE') return { status: 204 };
     if (method === 'GET' && url.pathname === '/api/v1/opportunities') {
         if (query.category === 'hackathon') return { status: 503, data: { error: 'Unavailable' } };
-        if (query.limit === '100') return { data: query.cursor ? { items: [second], nextCursor: null } : { items: [first], nextCursor: 'page-2' } };
+        if (query.limit === '100') return { data: query.cursor ? { items: [second, companyA], nextCursor: null } : { items: [first], nextCursor: 'page-2' } };
         if (query.limit === '5' && !query.status) return { data: { items: [first, second], nextCursor: null } };
     }
     if (url.pathname === '/api/v1/analytics') return { data: { ...analytics, weeklyBreakdown: [1, 2, 3] } };
@@ -83,13 +84,13 @@ it('advertises every tool with an input schema, all resources, and all prompts',
     const result = await client.listTools();
     expect(result.tools.map(({ name }) => name).sort()).toEqual(tools.sort());
     expect(result.tools.every(({ inputSchema }) => inputSchema.type === 'object')).toBe(true);
-    expect(result.tools.every(({ annotations }) => annotations?.openWorldHint === false)).toBe(true);
+    expect(result.tools.every(({ name, annotations }) => annotations?.openWorldHint === (name === 'run_ai_resume_check'))).toBe(true);
     const annotations = Object.fromEntries(result.tools.map(({ name, annotations }) => [name, annotations]));
     expect(annotations.get_workspace_snapshot).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
     expect(annotations.create_opportunity).toEqual({ readOnlyHint: false, destructiveHint: false, openWorldHint: false });
-    expect(annotations.mark_notification_read).toEqual({ readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false });
-    expect(annotations.upsert_interview_prep).toEqual(annotations.mark_notification_read);
-    for (const { name, inputSchema } of result.tools.filter(({ name }) => name.startsWith('delete_') || name === 'revoke_share_link')) {
+    expect(annotations.mark_notification_read).toEqual({ readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false });
+    expect(annotations.upsert_interview_prep).toEqual({ ...annotations.mark_notification_read, idempotentHint: true });
+    for (const { name, inputSchema } of result.tools.filter(({ name }) => name.startsWith('delete_') || ['revoke_share_link', 'unassign_document'].includes(name))) {
         expect(annotations[name]).toEqual({ readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false });
         expect(inputSchema.properties?.confirm).toMatchObject({ type: 'boolean' });
     }
@@ -129,6 +130,23 @@ it('requires explicit confirmation to delete or revoke, without calling the API'
     expect(upstream).not.toHaveBeenCalled();
     expect(textData(await client.callTool({ name: 'revoke_share_link', arguments: { id, confirm: true } }))).toBeNull();
     expect(upstream).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', path: `/api/v1/share-links/${id}` }));
+});
+
+it('requires confirmation before removing a document assignment', async () => {
+    upstream.mockClear();
+    const args = { id, opportunityId: second.id };
+    for (const input of [args, { ...args, confirm: false }]) {
+        const result = await client.callTool({ name: 'unassign_document', arguments: input });
+        expect(result.isError).toBe(true);
+        expect(textData(result)).toMatchObject({
+            guardrail: 'confirmation_required', action: 'unassign_document', target: args,
+        });
+    }
+    expect(upstream).not.toHaveBeenCalled();
+    expect(textData(await client.callTool({ name: 'unassign_document', arguments: { ...args, confirm: true } }))).toBeNull();
+    expect(upstream).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        method: 'DELETE', path: `/api/v1/documents/${id}/unassign/${second.id}`,
+    }));
 });
 
 it('allows reads in read-only mode and blocks all mutation paths before API access', async () => {
@@ -198,6 +216,31 @@ it('tracks applications without duplicate writes and favors exact links over tit
         } });
     expect(textData(await client.callTool({ name: 'track_application', arguments: { title: 'New job' } })))
         .toMatchObject({ duplicateFound: false, created: true, opportunity: { method: 'POST', body: { title: 'New job' } } });
+});
+
+it('creates a distinct application when two companies share the same job title', async () => {
+    upstream.mockClear();
+    const body = { title: companyA.title, link: 'https://company-b.example/jobs/1' };
+    const result = await client.callTool({ name: 'track_application', arguments: { ...body, updateIfExists: true } });
+    expect(textData(result)).toMatchObject({ created: true, duplicateFound: false, opportunity: { method: 'POST', body } });
+    expect(upstream.mock.calls.map(([call]) => call.method)).toEqual(['GET', 'GET', 'POST']);
+});
+
+it('requires a verified URL or explicit ID to update a title match', async () => {
+    upstream.mockClear();
+    const title = companyA.title;
+    const args = { title, updateIfExists: true };
+    expect(textData(await client.callTool({ name: 'track_application', arguments: args }))).toMatchObject({
+        action: 'ambiguous_title_match', candidates: [companyA],
+    });
+    expect(upstream.mock.calls.every(([call]) => call.method === 'GET')).toBe(true);
+    const link = 'https://COMPANY-A.example:443/jobs/1';
+    for (const target of [{ link }, { opportunityId: companyA.id }]) {
+        const result = await client.callTool({ name: 'track_application', arguments: { ...args, ...target } });
+        expect(textData(result)).toMatchObject({ updated: true, opportunity: {
+            method: 'PATCH', path: `/api/v1/opportunities/${companyA.id}`, body: { title, ...('link' in target ? { link } : {}) },
+        } });
+    }
 });
 
 it('returns backend error details and rejects invalid inputs', async () => {

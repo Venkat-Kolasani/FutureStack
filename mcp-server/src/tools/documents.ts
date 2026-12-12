@@ -28,8 +28,8 @@ export function registerDocuments(ctx: ToolContext) {
     route(ctx, 'assign_document', 'Link a document to an opportunity.',
         key.extend({ opportunity_id: id }), 'POST', (input) => `${path(input)}/assign`, ({ opportunity_id }) => ({ body: { opportunity_id } }));
     route(ctx, 'unassign_document', 'Remove the link between a document and an opportunity.',
-        key.extend({ opportunityId: id }), 'DELETE', (input) => `${path(input)}/unassign/${input.opportunityId}`);
+        key.extend({ opportunityId: id }), 'DELETE', (input) => `${path(input)}/unassign/${input.opportunityId}`, undefined, { destructive: true });
     route(ctx, 'get_ai_resume_check', 'Get the most recent AI analysis of an owned resume.', key, 'GET', checkPath);
     route(ctx, 'run_ai_resume_check', 'Run an AI check on an owned resume. This can use your AI provider quota.',
-        key, 'POST', checkPath);
+        key, 'POST', checkPath, undefined, { openWorld: true });
 }

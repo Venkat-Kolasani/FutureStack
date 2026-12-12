@@ -32,8 +32,8 @@ Run `npm run start:http` after building (or set `MCP_TRANSPORT=http`). Connect t
 
 - Start with `get_workspace_snapshot` for identity, compact analytics, the next 14 days of pending interviews, and five recent opportunities.
 - Use `find_opportunities` with `query` and optional `status` and `category` to search title, description, link, and notes across pages.
-- Use `track_application` to record an application, not submit it. It checks exact link and case-insensitive title before creating a record. Inspect a reported duplicate before setting `updateIfExists: true` to update it. Concurrent calls can still race.
-- Tools publish MCP annotations so clients can distinguish reads, writes, and destructive actions. For any `delete_*` tool or `revoke_share_link`, review the target and get approval before retrying with `confirm: true`. Otherwise the tool returns `confirmation_required` without calling the API.
+- Use `track_application` to record an application, not submit it. With `updateIfExists: true`, it only updates a normalized URL match or an explicit `opportunityId`. Same-title postings with distinct URLs are separate applications. For a title-only match, verify the candidate and supply its ID to update it. Concurrent calls can still race.
+- Tools publish MCP annotations so clients can distinguish reads, writes, and destructive actions. For any `delete_*` tool, `revoke_share_link`, or `unassign_document`, review the target and get approval before retrying with `confirm: true`. Otherwise the tool returns `confirmation_required` without calling the API.
 - Set `FUTURESTACK_READ_ONLY=true` in the MCP server environment for a review-only session. Reads work normally; writes return `read_only_mode` without calling the API. This does not limit the underlying PAT outside MCP.
 
 The TypeScript SDK v2 serves the 2026-07-28 MCP revision over both transports, with compatibility for older handshake-based clients. Run `npm run typecheck`, then `npm run build && npm test`.

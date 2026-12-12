@@ -27,7 +27,7 @@ All paths below are relative to `/api/v1`. The 13 domain rows contain **74 tools
 | --- | --- |
 | `get_workspace_snapshot` | Start a session with identity, compact analytics, pending interviews through the next 14 days (UTC), and the five newest opportunities, fetched in parallel. |
 | `find_opportunities` | Search title, description, link, and notes case-insensitively across pages. Pass `query`, optional `status` or `category`, and optionally `limit` (default 25). |
-| `track_application` | Record an application with the same fields as `create_opportunity`. Matches an exact link first, then a case-insensitive title. A match returns `duplicateFound: true` and the existing record unless you set `updateIfExists: true`. Only set it after verifying the match; different postings can share a title. With no match, creates a record. |
+| `track_application` | Record an application with the same fields as `create_opportunity`. A normalized posting URL match returns the existing record; set `updateIfExists: true` to update it. Same-title postings with distinct URLs create separate records. If a URL is missing, a title match alone never updates a record; verify the candidate and retry with its `opportunityId` and `updateIfExists: true`. |
 
 Search and duplicate detection use ordinary paginated reads and count against the backend rate limit. Duplicate detection is best effort, not an atomic database constraint: concurrent calls can still create duplicates.
 
@@ -49,7 +49,7 @@ Search and duplicate detection use ordinary paginated reads and count against th
 ### Tool hints and guardrails
 
 - Every tool publishes official MCP annotations describing whether it reads or writes, whether it is destructive, and, where specified, whether repeating it has the same effect. Clients can use these hints for approvals and planning; the hints do not authorize actions.
-- All `delete_*` tools and `revoke_share_link` require `confirm: true`. Without it, they return a `confirmation_required` error with the action and target and make no API request. Review the target and get the user's approval before retrying; the flag itself does not verify approval.
+- All `delete_*` tools, `revoke_share_link`, and `unassign_document` require `confirm: true`. Without it, they return a `confirmation_required` error with the action and target and make no API request. Review the target and get the user's approval before retrying; the flag itself does not verify approval.
 - Set `FUTURESTACK_READ_ONLY=true` in the server environment for review-only sessions. It allows reads but returns a `read_only_mode` error before any mutating tool can call the API, even with confirmation. This setting applies to both transports and does not change the PAT's permissions outside MCP. Mutation tools stay available by default.
 
 ## Making MCP viable and maintaining connections

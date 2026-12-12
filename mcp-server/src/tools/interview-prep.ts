@@ -37,7 +37,7 @@ export function registerInterviewPrep(ctx: ToolContext) {
                     || (error.response as { error?: string } | null)?.error !== 'Interview prep already exists for this internship') throw error;
                 return Object.keys(body).length ? client.request(path, { method: 'PUT', body }) : client.request(path);
             }
-        }, 'PUT', true);
+        }, 'PUT', { idempotent: true });
     children(ctx, 'interview_question', 'practice question', 'questions',
         z.object({ question, answer: note(5000), is_prepared: z.boolean().optional() }));
     children(ctx, 'interview_topic', 'technical topic', 'topics',

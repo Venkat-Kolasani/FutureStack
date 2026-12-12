@@ -17,6 +17,15 @@ const analyticsSummary = z.object({
 type Filters = { status?: z.infer<typeof opportunityStatus>; category?: z.infer<typeof opportunityCategory> };
 type Opportunity = z.infer<typeof opportunityPage>['items'][number];
 
+function normalizedLink(link?: string | null) {
+    if (!link) return undefined;
+    try {
+        return new URL(link).href;
+    } catch {
+        return undefined;
+    }
+}
+
 async function* opportunities(client: FutureTrackerClient, filters: Filters = {}) {
     let cursor: string | undefined;
     const seen = new Set<string>();
@@ -64,23 +73,36 @@ export function registerAgentHelpers(ctx: ToolContext) {
             return { items };
         });
 
-    tool(ctx, 'track_application', 'Record an application without submitting it. Checks exact link first, then case-insensitive title. Set updateIfExists to update a match instead of reporting it.',
-        opportunityFields.extend({ updateIfExists: z.boolean().optional() }), async ({ updateIfExists, ...body }, client) => {
-            let existing: Opportunity | undefined;
+    tool(ctx, 'track_application', 'Record an application without submitting it. Set updateIfExists to update only a matching posting URL or an explicit opportunityId. Title-only matches never overwrite a record.',
+        opportunityFields.extend({
+            updateIfExists: z.boolean().optional(), opportunityId: id.optional().describe('Existing record to target explicitly'),
+        }), async ({ updateIfExists, opportunityId, ...body }, client) => {
+            if (opportunityId) {
+                const path = `/opportunities/${opportunityId}`;
+                if (!updateIfExists) return { duplicateFound: true, existing: await client.request(path) };
+                const opportunity = await client.request(path, { method: 'PATCH', body });
+                return { duplicateFound: true, updated: true, opportunity };
+            }
+            const link = normalizedLink(body.link);
+            const title = body.title.toLowerCase();
+            const candidates: Opportunity[] = [];
             for await (const item of opportunities(client)) {
-                if (body.link && item.link === body.link) {
-                    existing = item;
-                    break;
+                const existingLink = normalizedLink(item.link);
+                if (link && existingLink === link) {
+                    if (!updateIfExists) return { duplicateFound: true, existing: item };
+                    const opportunity = await client.request(`/opportunities/${item.id}`, { method: 'PATCH', body });
+                    return { duplicateFound: true, updated: true, opportunity };
                 }
-                if (!existing && item.title.toLowerCase() === body.title.toLowerCase()) {
-                    existing = item;
-                    if (!body.link) break;
+                if ((!link || !existingLink) && item.title.toLowerCase() === title) {
+                    candidates.push(item);
                 }
             }
-            if (existing) {
-                if (!updateIfExists) return { duplicateFound: true, existing };
-                const opportunity = await client.request(`/opportunities/${existing.id}`, { method: 'PATCH', body });
-                return { duplicateFound: true, updated: true, opportunity };
+            if (candidates.length) {
+                if (!updateIfExists && candidates.length === 1) return { duplicateFound: true, existing: candidates[0] };
+                return {
+                    duplicateFound: true, action: 'ambiguous_title_match', candidates,
+                    message: 'A matching title is not enough to identify a posting. Verify a candidate and supply its opportunityId to update it.',
+                };
             }
             const opportunity = await client.request('/opportunities', { method: 'POST', body });
             return { duplicateFound: false, created: true, opportunity };

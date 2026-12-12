@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { FutureTrackerApiError, type FutureTrackerClient, type ApiRequest } from '../client.js';
 
 export type ToolContext = { server: McpServer; client: FutureTrackerClient };
+type ToolHints = { destructive?: boolean; idempotent?: boolean; openWorld?: boolean };
 export const id = z.guid().describe('Record UUID');
 export const date = z.iso.date().describe('Calendar date (YYYY-MM-DD)');
 export const isoDate = z.union([date, z.iso.datetime({ offset: true, local: true })]);
@@ -26,13 +27,14 @@ export function tool<S extends z.ZodRawShape>(
     inputSchema: z.ZodObject<S>,
     run: (input: z.output<z.ZodObject<S>>, client: FutureTrackerClient) => Promise<unknown>,
     method: NonNullable<ApiRequest['method']> = 'GET',
-    idempotent = method === 'GET',
+    hints: ToolHints = {},
 ) {
     const readOnly = method === 'GET';
-    const destructive = name.startsWith('delete_') || name === 'revoke_share_link';
+    const destructive = hints.destructive ?? (name.startsWith('delete_') || name === 'revoke_share_link');
+    const idempotent = hints.idempotent ?? (readOnly ? true : undefined);
     const annotations = {
-        readOnlyHint: readOnly, destructiveHint: destructive, openWorldHint: false,
-        ...(destructive || idempotent ? { idempotentHint: !destructive } : {}),
+        readOnlyHint: readOnly, destructiveHint: destructive, openWorldHint: hints.openWorld ?? false,
+        ...(destructive ? { idempotentHint: false } : idempotent !== undefined ? { idempotentHint: idempotent } : {}),
     };
     const result = (data: unknown, isError = false): CallToolResult => ({
         ...(isError ? { isError } : {}), content: [{ type: 'text', text: JSON.stringify(data) }],
@@ -58,7 +60,7 @@ export function tool<S extends z.ZodRawShape>(
         }
     };
     if (destructive) {
-        const guarded = inputSchema.extend({ confirm: z.boolean().optional().describe('Set true after confirming this deletion or revocation.') });
+        const guarded = inputSchema.extend({ confirm: z.boolean().optional().describe('Set true after confirming this destructive action.') });
         server.registerTool(name, { description, inputSchema: guarded, annotations },
             (input) => {
                 const { confirm, ...target } = input as Record<string, unknown>;
@@ -76,10 +78,10 @@ export function route<S extends z.ZodRawShape>(
     method: NonNullable<ApiRequest['method']>,
     path: string | ((input: z.output<z.ZodObject<S>>) => string),
     payload?: (input: z.output<z.ZodObject<S>>) => Omit<ApiRequest, 'method'>,
-    idempotent?: boolean,
+    hints?: ToolHints,
 ) {
     tool(ctx, name, description, schema, (input, client) => client.request(
         typeof path === 'string' ? path : path(input),
         { method, ...payload?.(input) },
-    ), method, idempotent);
+    ), method, hints);
 }
