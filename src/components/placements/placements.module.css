@@ -211,6 +211,12 @@
 .dataNotes .textLink { margin-top: 25px; }
 .dataNotes h3 { font-weight: 600; font-size: 13px; margin-bottom: 7px; }
 .dataNotes p { font-size: 12px; color: var(--muted); margin-bottom: 25px; }
+.faq { display: grid; grid-template-columns: .85fr 1.15fr; gap: 60px; padding: 65px 0; border-top: 1px solid var(--line); }
+.faq h3 { font-weight: 600; font-size: 13px; margin-bottom: 7px; }
+.faq p { font-size: 12px; color: var(--muted); margin-bottom: 25px; }
+.faq .faqLinks { margin: 18px 0 0; }
+.faq .faqLinks a { text-decoration: underline; text-underline-offset: 3px; }
+.directory tbody tr { scroll-margin-top: 90px; }
 .finalCta { padding: 55px 20px 65px; text-align: center; border-top: 1px solid var(--line); background: radial-gradient(ellipse at center, #e5edcd, transparent 70%); }
 .finalCta h2 { font-size: clamp(32px, 4vw, 53px); }
 .finalCta > p:not(.eyebrow) { font-size: 13px; color: var(--muted); margin: 20px 0 25px; }
@@ -289,6 +295,7 @@
   .table tbody th { width: 43%; }
   .tableWrap { background: linear-gradient(to right, #fffefa, #fffefa), linear-gradient(to right, #0001, transparent); background-attachment: local, scroll; }
   .dataNotes { grid-template-columns: 1fr; padding: 45px 0 20px; gap: 25px; margin-top: 45px; }
+  .faq { grid-template-columns: 1fr; padding: 45px 0 20px; gap: 25px; }
   .finalCta { padding: 45px 0; }
   .footer { margin: 0 20px; padding: 25px 0; flex-direction: column; align-items: flex-start; gap: 15px; }
 }

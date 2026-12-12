@@ -80,6 +80,9 @@ export default async function GuidePage({
           )}
         </section>
       ))}
+      <p>
+        Preparing for SRM AP placements? See the <Link href="/srm-ap-placements">SRM AP Placement Tracker 2027</Link> for company-wise packages, stipends, and selections.
+      </p>
       <p className="disclaimer">
         Note: FutureTracker is a student career product and is not affiliated with the company at futuretracker.com.
       </p>

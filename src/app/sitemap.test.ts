@@ -10,6 +10,7 @@ describe('sitemap', () => {
       'https://futuretracker.online/about',
       'https://futuretracker.online/privacy',
       'https://futuretracker.online/srm-ap-placements',
+      'https://futuretracker.online/srm-ap-placements/data.md',
       'https://futuretracker.online/guides/internship-application-tracker',
       'https://futuretracker.online/guides/hackathon-deadline-tracker',
       'https://futuretracker.online/guides/job-tracker-vs-spreadsheet',

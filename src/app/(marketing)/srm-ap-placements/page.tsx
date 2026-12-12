@@ -7,29 +7,30 @@ import PlacementDirectory from '@/components/placements/PlacementDirectory';
 import PlacementAnalytics from '@/components/placements/PlacementAnalytics';
 import PlacementCta from '@/components/placements/PlacementCta';
 import PlacementShare from '@/components/placements/PlacementShare';
-import { APPROX_STUDENTS_IN_PLACEMENTS, COMMUNITY_URL, PLACEMENT_COMPANIES, PLACEMENT_PATH, PLACEMENT_SUMMARY, SNAPSHOT_PUBLISHED, selectionCount } from '@/content/placements';
+import { APPROX_STUDENTS_IN_PLACEMENTS, COMMUNITY_URL, PLACEMENT_COMPANIES, PLACEMENT_PATH, PLACEMENT_SUMMARY, selectionCount } from '@/content/placements';
+import { PLACEMENT_DATA_PATHS, PLACEMENT_DESCRIPTION, PLACEMENT_TITLE, placementFaq, placementJsonLd } from '@/content/placement-seo';
+import { GUIDES } from '@/content/guides';
 import { indexMetadata } from '@/lib/seo';
-import { SITE_URL } from '@/lib/site';
 import styles from '@/components/placements/placements.module.css';
 import { placementAnalytics } from '@/content/placement-analytics';
 
-const title = 'SRM AP Placement Tracker 2027';
-const description = 'Explore SRM AP 2027 company-wise placement results: packages, stipends, PPOs, and selections, checked against the placement cell’s result announcements. By FutureTracker.';
-const baseMetadata = indexMetadata({ title, description, path: PLACEMENT_PATH, keywords: ['SRM AP placements 2027', 'SRMAP placement statistics', 'company-wise packages', 'FutureTracker'] });
+const baseMetadata = indexMetadata({ title: PLACEMENT_TITLE, description: PLACEMENT_DESCRIPTION, path: PLACEMENT_PATH, keywords: ['SRM AP placements 2027', 'SRM AP placement statistics', 'SRMAP highest package', 'SRM University AP placements', 'SRM AP TCS HCL selections', 'company-wise packages', 'FutureTracker'] });
 export const metadata: Metadata = {
   ...baseMetadata,
+  alternates: { ...baseMetadata.alternates, types: { ...baseMetadata.alternates?.types, 'text/markdown': [{ url: PLACEMENT_DATA_PATHS.markdown, title: 'SRM AP Placement Tracker (Markdown)' }], 'text/csv': [{ url: PLACEMENT_DATA_PATHS.csv, title: 'SRM AP placement data (CSV)' }], 'application/json': [{ url: PLACEMENT_DATA_PATHS.json, title: 'SRM AP placement data (JSON)' }] } },
   openGraph: { ...baseMetadata.openGraph, images: [{ url: `${PLACEMENT_PATH}/share-image`, width: 1200, height: 630, alt: 'SRM AP Placement Tracker 2027 — company-wise results, by FutureTracker' }] },
   twitter: { ...baseMetadata.twitter, images: [`${PLACEMENT_PATH}/share-image`] },
 };
 
 const tierCounts = placementAnalytics(false).bands;
+const faq = placementFaq();
 const highlights = ['Amazon', 'PayPal', 'Autodesk', 'Visa'].map((name) => PLACEMENT_COMPANIES.find((company) => company.name === name)!);
 const massCompanies = PLACEMENT_COMPANIES.filter((company) => company.group === 'Mass recruitment' && !company.provisional);
 const provisionalCompanies = PLACEMENT_COMPANIES.filter((company) => company.provisional);
 
 export default function PlacementsPage() {
   return <div className={styles.page}>
-    <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: `${SITE_URL}${PLACEMENT_PATH}`, datePublished: SNAPSHOT_PUBLISHED, isAccessibleForFree: true }} />
+    <JsonLd data={placementJsonLd()} />
     <header className={styles.header}><nav className={styles.nav} aria-label="Placement report navigation">
       <Link href="/" className={styles.brand}><span className={styles.brandMark}>F<span>↗</span></span><span>SRM AP Placement Tracker<small>by FutureTracker</small></span></Link>
       <div className={styles.navLinks}><a href="#analytics">The analytics</a><a href="#companies">Explore companies</a><Link href="/#features">The workspace <FiArrowUpRight aria-hidden="true" /></Link></div>
@@ -87,7 +88,7 @@ export default function PlacementsPage() {
         </section>
 
         <section className={styles.promo} id="your-next-chapter" aria-labelledby="promo-title">
-          <div><p className={styles.eyebrow}>YOUR CAREER WORKSPACE · FUTURETRACKER</p><h2 id="promo-title">Seniors shared their results.<br />Now plan yours.</h2><p>FutureTracker is a free career workspace. Save the roles you want, keep interview preparation with each application, and see hackathon deadlines in one place.</p><div className={styles.promoChecks}><span><FiCheck aria-hidden="true" /> One application pipeline</span><span><FiCheck aria-hidden="true" /> Prep that stays with the role</span><span><FiCheck aria-hidden="true" /> Deadlines in one place</span></div><PlacementCta /><Link href="/#features" className={styles.promoLearn}>See what’s inside <FiArrowUpRight aria-hidden="true" /></Link></div>
+          <div><p className={styles.eyebrow}>YOUR CAREER WORKSPACE · FUTURETRACKER</p><h2 id="promo-title">Seniors shared their results.<br />Now plan yours.</h2><p>FutureTracker is a free career workspace. Save the roles you want, keep interview preparation with each application, and see hackathon deadlines in one place.</p><div className={styles.promoChecks}><span><FiCheck aria-hidden="true" /> One application pipeline</span><span><FiCheck aria-hidden="true" /> Prep that stays with the role</span><span><FiCheck aria-hidden="true" /> Deadlines in one place</span></div><PlacementCta location="promo" /><Link href="/#features" className={styles.promoLearn}>See what’s inside <FiArrowUpRight aria-hidden="true" /></Link></div>
           <div className={styles.workspace} aria-label="Illustrative FutureTracker application workflow"><div className={styles.workspaceTop}><span className={styles.brandMark}>F↗</span><strong>Your next chapter</strong><span>WORKSPACE PREVIEW</span></div><div className={styles.workspaceColumns}>{[{ icon: FiBriefcase, title: 'Wishlist', company: 'Find your fit', detail: 'Save roles worth exploring', tag: 'A little ambition' }, { icon: FiLayers, title: 'In progress', company: 'Make your move', detail: 'Track every interview round', tag: 'A little preparation' }, { icon: FiTarget, title: 'Your goal', company: 'Own your journey', detail: 'See your progress clearly', tag: 'A lot of possibility' }].map((item) => <div key={item.title}><span className={styles.columnTitle}>{item.title}</span><div className={styles.workspaceCard}><item.icon aria-hidden="true" /><strong>{item.company}</strong><p>{item.detail}</p><small>{item.tag}</small></div></div>)}</div><p className={styles.workspaceFoot}><FiBarChart2 aria-hidden="true" /> Applications, preparation, and progress in one place.</p></div>
         </section>
 
@@ -107,7 +108,10 @@ export default function PlacementsPage() {
           <h3>What’s still uncertain</h3><p>Visa, Atlan, TechLadder.ai, and Hadron Global Business Solutions are off-campus opportunities: the placement cell announced them, but they were not offered through the placement portal. Some companies have not announced the final CTC yet; their stipend is shown instead. Summer internships without an announced PPO (Fidelity Investments, Moody’s, BNY Mellon, Flipkart) are labelled. HealthEdge’s two selections are internship-only. HCL’s count is not final: an additional hackathon round will take place, and the final count will be announced afterward.</p>
           <h3>Independent from the university</h3><p>FutureTracker is not affiliated with SRM University AP, Reddit, or the listed companies. Company names identify the reported employers; links do not imply partnerships. Verify details with the university placement cell or employer before making decisions.</p>
         </div></section>
-        <section className={styles.finalCta}><p className={styles.eyebrow}>YOUR PLACEMENT PREPARATION</p><h2>Keep applying.<br />Keep getting ready.</h2><p>Use FutureTracker to organise applications, interview preparation, and deadlines in one place.</p><PlacementCta /></section>
+        <section className={styles.faq} id="faq" aria-labelledby="faq-title"><div><p className={styles.eyebrow}>QUICK ANSWERS</p><h2 id="faq-title">Frequently asked questions</h2><p className={styles.faqLinks}>Get the data: <a href={PLACEMENT_DATA_PATHS.csv}>CSV</a> · <a href={PLACEMENT_DATA_PATHS.json}>JSON</a> · <a href={PLACEMENT_DATA_PATHS.markdown}>Markdown</a></p><p className={styles.faqLinks}>Guides: {GUIDES.map((guide, index) => <span key={guide.slug}>{index > 0 && ' · '}<Link href={`/guides/${guide.slug}`}>{guide.headline}</Link></span>)}</p></div><div>
+          {faq.map(({ question, answer }) => <div key={question}><h3>{question}</h3><p>{answer}</p></div>)}
+        </div></section>
+        <section className={styles.finalCta}><p className={styles.eyebrow}>YOUR PLACEMENT PREPARATION</p><h2>Keep applying.<br />Keep getting ready.</h2><p>Use FutureTracker to organise applications, interview preparation, and deadlines in one place.</p><PlacementCta location="final" /></section>
       </div>
     </main>
     <footer className={styles.footer}><Link href="/" className={styles.brand}>SRM AP Placement Tracker <span>by FutureTracker</span></Link><p>A reference for your placement preparation.</p><div><Link href="/about">About</Link><Link href="/privacy">Privacy</Link><a href="#placement-title">Back to top ↑</a></div></footer>

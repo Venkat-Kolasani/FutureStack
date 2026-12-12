@@ -47,3 +47,12 @@ test('lists offers by tier, with mass hiring separate, adding up to the counted 
   expect(items.map((item) => [item.querySelector('span')!.textContent, item.querySelector('strong')!.textContent])).toEqual(expected);
   expect(expected.reduce((sum, [, count]) => sum + Number(count), 0)).toBe(446);
 });
+
+
+test('answers common placement questions and links the data and guides', () => {
+  render(<PlacementsPage />);
+  const faq = screen.getByRole('region', { name: 'Frequently asked questions' });
+  expect(within(faq).getByRole('heading', { level: 3, name: 'What is the highest package in SRM AP placements 2027?' })).toBeInTheDocument();
+  expect(within(faq).getByRole('link', { name: 'CSV' })).toHaveAttribute('href', '/srm-ap-placements/data.csv');
+  expect(within(faq).getByRole('link', { name: 'Internship application tracker for students' })).toHaveAttribute('href', '/guides/internship-application-tracker');
+});
