@@ -18,9 +18,8 @@ test('shows selection totals with and without mass hiring, excluding provisional
 
 test('attributes the snapshot to the contributor-supplied original Reddit post', () => {
   render(<PlacementsPage />);
-  for (const name of ['r/SRMUAP', 'Visit the original Reddit post']) {
-    expect(screen.getByRole('link', { name })).toHaveAttribute('href', 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H');
-  }
+  expect(screen.getByRole('link', { name: 'r/SRMUAP' })).toHaveAttribute('href', 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H');
+  expect(screen.queryByRole('link', { name: 'Visit the original Reddit post' })).not.toBeInTheDocument();
   expect(screen.queryByText(/original post URL and publication date were not supplied/)).not.toBeInTheDocument();
 });
 
