@@ -483,6 +483,8 @@ Share links deliberately expose a **snapshot**, not live data or a recipient's a
 
 The public endpoint returns only the snapshot after token/passcode checks. This reduces the risk that a public page becomes an alternate route into the private dashboard.
 
+Apply [`20261213085837_restrict_share_link_rpc.sql`](../supabase/migrations/20261213085837_restrict_share_link_rpc.sql) to restrict the snapshot-serving RPC to the API's service role. The public Express endpoints still work without a session and continue to enforce the token and any passcode. No application redeploy or data backfill is required. Verify the role grants and active-share behavior with `psql "$LOCAL_DATABASE_URL" -f backend/tests/postgres/share-link-serving.sql`.
+
 ## 8. Security posture
 
 ### Controls that exist now
