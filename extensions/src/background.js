@@ -1,5 +1,5 @@
 import { createClerkClient } from '@clerk/chrome-extension/background';
-import { CLERK_PUBLISHABLE_KEY, SYNC_HOST } from './lib/clerk.js';
+import { CLERK_PUBLISHABLE_KEY, SYNC_HOST, hasClerkPublishableKey } from './lib/clerk.js';
 import { MAX_DESCRIPTION } from './lib/opportunityFields.js';
 
 const SAVE_MENU_ID = 'ft-save-listing';
@@ -42,6 +42,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 });
 
 async function initClerk() {
+  if (!hasClerkPublishableKey(CLERK_PUBLISHABLE_KEY)) return;
   try {
     await createClerkClient({
       publishableKey: CLERK_PUBLISHABLE_KEY,
