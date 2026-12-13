@@ -498,7 +498,7 @@ Apply [`20261213085837_restrict_share_link_rpc.sql`](../supabase/migrations/2026
 - General, write, public-share, and AI-specific rate limits exist.
 - User-owned database tables have RLS policies.
 - Share tokens are hashed; passcodes are salted and hashed; stored recoverable tokens and AI BYOK values are encrypted with authenticated encryption.
-- Team-invite tokens are hashed before persistence; reminder dispatch has a separate bearer token and dead-letter visibility is restricted to configured internal users.
+- Team-invite tokens are hashed before persistence, and API request logs redact invite and public-share tokens. Reminder dispatch has a separate bearer token and dead-letter visibility is restricted to configured internal users.
 - No backend secrets are placed in `NEXT_PUBLIC_*` variables. The Next.js `CLERK_SECRET_KEY` is server-only on Vercel (middleware), not a browser secret.
 
 ### What I would not overclaim
