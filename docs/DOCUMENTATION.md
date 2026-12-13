@@ -449,6 +449,8 @@ Apply [`20261213085649_fix_accept_team_invite.sql`](../supabase/migrations/20261
 
 Idea voting is also enforced where concurrency exists: `idea_votes` has a `(idea_id, user_id)` primary key, while a server-only PostgreSQL function adds or removes the vote and updates `vote_count`. A non-negative `vote_count` check constraint and team-scoped vote deletion protect the aggregate and authorization boundary. The database constraint is the real duplicate-vote protection; an application-level “check then insert” alone would have a time-of-check/time-of-use race. See [ADR-003](adr/ADR-003-idempotent-voting.md) and [ADR-005](adr/ADR-005-team-memberships.md).
 
+Apply [`20261213085747_fix_cast_idea_vote.sql`](../supabase/migrations/20261213085747_fix_cast_idea_vote.sql) to restore vote creation. The replacement function names the vote primary key explicitly, avoiding a collision with its returned `idea_id` field. No application redeploy or data backfill is required. Verify casting, removing, and retrying votes against a disposable migrated database with `psql "$LOCAL_DATABASE_URL" -f backend/tests/postgres/idea-votes.sql`.
+
 ### Hackathon submission reminders: transactional outbox
 
 **Status: available for in-app reminders; email is migration/config-gated.** The active-events migration has narrowed reminder intent to hackathon submission dates. The email channel requires the additional migration and server-side configuration in the next section.
