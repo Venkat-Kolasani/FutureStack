@@ -1,6 +1,6 @@
 # FutureTracker Chrome Extension
 
-Save job and internship listings to FutureTracker from a side panel that stays open while you copy from the page.
+Save and manage job, internship, and hackathon listings in FutureTracker from a side panel that stays open while you copy from the page.
 
 The toolbar icon opens the **side panel**, not a popup. Chrome destroys popups when they lose focus, which made multi-section copy/paste impossible. The side panel stays docked, so you can select title, then description, then more JD sections without losing the form.
 
@@ -11,6 +11,8 @@ The stable extension ID is: `ocadhiiiainnijhhimhmpagfdmfcnfmj`
 This ID is deterministic and generated from the public key in `manifest.json`. It will not change across reloads or reinstalls.
 
 ## Prerequisites
+
+Use Chrome 116 or later.
 
 Before setup, make sure these are done in your Clerk dashboard:
 - **Native API** is enabled for your Clerk application
@@ -96,9 +98,11 @@ The side panel injects a parser into the active tab and prefers structured job d
 | LinkedIn | Job heading and `#job-details` in the open job pane; ignores “See who you know” OG copy |
 | Greenhouse | JSON-LD `JobPosting` when present; otherwise `job-boards.greenhouse.io` / `boards.greenhouse.io` heading and `.job__description`. Ignores one-line OG location blurbs |
 | Lever | JSON-LD `@graph` / `JobPosting` on `jobs.lever.co`, with posting-body fallbacks |
+| Workday, Ashby, Indeed, Wellfound, Internshala | Structured job data plus board-specific title and description selectors |
+| Unstop, Devpost, Devfolio | Listing-specific DOM and metadata; automatically selects Hackathon when detected |
 | Other pages | JSON-LD when present, then `og:title` / `og:description` / `document.title` |
 
-Company and location are shown as helper text and may be folded into the title (`Role at Company`). They are not separate API fields. After the first website sign-in, close and reopen the side panel so Clerk session sync is picked up.
+Company and location are shown as metadata and may be folded into the title (`Role at Company`). They are not separate API fields. Dates can be read from JSON-LD `validThrough` or recognized deadline fields. The backend tracks a deadline for hackathons and an applied-on date for internships. After the first website sign-in, close and reopen the side panel so Clerk session sync is picked up.
 
 ## Copying multiple sections
 
@@ -108,7 +112,11 @@ If the parser misses a field, keep the side panel open and:
 2. Click **Use selection** (replace) or **Add selection** (append to the description)
 3. Or copy on the page and paste into the panel with Ctrl/Cmd+V
 
+Right-click the page or a text selection and choose **Save to FutureTracker** to open the panel. Selected text is appended to the description, or to Notes if it would exceed the description limit. You can also open the panel with Ctrl+Shift+Y (Command+Shift+Y on Mac) and submit the Save form with Ctrl/Cmd+Enter.
+
 Drafts are stored per tab/listing in `chrome.storage.session` so an accidental panel close does not wipe pasted text. **Re-read page** fills empty or unedited fields after a slow SPA load. Edited fields are not overwritten.
+
+When the listing matches a saved opportunity, the Save tab shows its status and edits only changed fields by default. **Save as new** creates a separate entry. The **Saved** tab shows up to 50 recent entries with search, status filters, and inline status updates. Use the dashboard link to see the full board.
 
 ## Manual Test Plan
 
@@ -117,15 +125,16 @@ Drafts are stored per tab/listing in `chrome.storage.session` so an accidental p
    - LinkedIn: `https://www.linkedin.com/jobs/view/4415735571/`
    - Greenhouse: a public `https://boards.greenhouse.io/{company}/jobs/{id}` posting
    - Lever: a public `https://jobs.lever.co/{company}/{id}` posting
-   - Internshala or another board still uses the generic JSON-LD / Open Graph fallback
+   - Internshala or a public Devpost hackathon to check category and deadline detection
 3. Verify the side panel pre-fills:
    - **Title** — the role, not the site name
    - **Description** — the job body, not a one-line OG summary
    - **URL** — the current page URL (editable)
 4. Select another paragraph on the page, click **Add selection**, and confirm the panel stayed open
-5. Select category and status
-6. Click **Save opportunity**
-7. Go to [Internships](https://futuretracker.online/internships) or [Hackathons](https://futuretracker.online/hackathons) and confirm the entry appears
+5. Add a note and, for the selected category, an applied-on date or deadline; reopen the panel to check draft persistence
+6. Submit with Ctrl/Cmd+Enter and confirm the same listing shows **Already saved**
+7. Edit a field and click **Update opportunity**, then find the entry in **Saved** and change its status
+8. Go to [Internships](https://futuretracker.online/internships) or [Hackathons](https://futuretracker.online/hackathons) and confirm the entry and status
 
 ## Running Tests
 ```bash
@@ -137,10 +146,10 @@ npm test
 ```text
 extensions/
 ├── src/
-│   ├── background.js          # Clerk session sync + open side panel on icon click
+│   ├── background.js          # Clerk session sync and toolbar/context-menu entry points
 │   ├── content.js             # Optional message-based extractor (not declared in the manifest)
 │   ├── lib/
-│   │   ├── extractJob.js      # LinkedIn / Greenhouse / Lever / JSON-LD / OG parsers
+│   │   ├── extractJob.js      # Board-specific, JSON-LD, and Open Graph parsers
 │   │   ├── htmlToText.js      # HTML job-description cleanup
 │   │   ├── injectExtractJob.js# Isolated-world entry injected into the tab
 │   │   ├── tab.js             # executeScript helpers

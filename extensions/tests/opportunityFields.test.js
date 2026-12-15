@@ -1,4 +1,4 @@
-import { MAX_LINK, describeLinkError, sanitizeLink } from '../src/lib/opportunityFields.js';
+import { MAX_LINK, describeLinkError, sanitizeDate, sanitizeLink } from '../src/lib/opportunityFields.js';
 
 describe('sanitizeLink', () => {
   test('accepts http and https URLs', () => {
@@ -29,6 +29,16 @@ describe('describeLinkError', () => {
   test('explains invalid and oversized links', () => {
     expect(describeLinkError('not a url')).toMatch(/valid page URL/i);
     expect(describeLinkError('ftp://example.com/job')).toMatch(/http or https/i);
-    expect(describeLinkError(`https://example.com/jobs?id=${'x'.repeat(MAX_LINK)}`)).toMatch(/500 characters/i);
+    expect(describeLinkError(`https://example.com/jobs?id=${'x'.repeat(MAX_LINK)}`)).toMatch(/2048 characters/i);
   });
+});
+
+describe('sanitizeDate', () => {
+  test.each(['2028-02-29', '2028-02-29T16:42:00.000Z', '2028-02-29T18:42:00+02:00'])(
+    'accepts an ISO date or datetime: %s', (value) => expect(sanitizeDate(` ${value} `)).toBe(value),
+  );
+
+  test.each(['', null, 'tomorrow', '2027-02-29', '2028-13-01', '2028-02-29T16:99Z'])(
+    'rejects an absent or invalid date: %s', (value) => expect(sanitizeDate(value)).toBeNull(),
+  );
 });
