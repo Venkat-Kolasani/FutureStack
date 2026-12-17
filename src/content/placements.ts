@@ -17,7 +17,7 @@ export type PlacementCompany = {
 
 export const PLACEMENT_PATH = '/srm-ap-placements';
 export const SNAPSHOT_PUBLISHED = '2026-12-09';
-export const DATA_CHECKED = '2026-12-16';
+export const DATA_CHECKED = '2026-12-17';
 export const APPROX_STUDENTS_IN_PLACEMENTS = 1200;
 export const COMMUNITY_URL = 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H';
 
@@ -65,6 +65,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Nasdaq', website: 'https://www.nasdaq.com/', group: 'Higher packages', offers: [annual('12 LPA · ₹50,000/month stipend', 1, 12)] },
   { name: 'Reachinbox.ai', website: 'https://reachinbox.ai/', group: 'Higher packages', offers: [annual('10 LPA · ₹30,000/month stipend', 1, 10)] },
   { name: 'AB InBev GCC India', website: 'https://www.ab-inbev.com/', group: 'Higher packages', offers: [annual('12.12 LPA · ₹40,000/month stipend', 8, 12.12)], note: 'GAC and Command Center roles.' },
+  { name: 'Philips', website: 'https://www.philips.com/', group: 'Higher packages', offers: [annual('14.5 LPA · ₹45,000/month stipend', 1, 14.5)] },
   { name: 'KPIT Technologies', website: 'https://www.kpit.com/', group: 'Other companies', offers: [annual('4.5 LPA · ₹20,000/month stipend', 9, 4.5)] },
   { name: 'Zenus Group', group: 'Other companies', offers: [annual('5–7 LPA · ₹17,000/month stipend', 10, 5, 7)] },
   { name: 'Supervity.ai', website: 'https://www.supervity.ai/', group: 'Other companies', offers: [annual('6–9 LPA · ₹15,000/month stipend', 5, 6, 9)] },
@@ -112,7 +113,7 @@ export const countedSelections = (company: PlacementCompany) => company.provisio
 export const highestCtc = (company: PlacementCompany) => Math.max(0, ...company.offers.map((offer) => offer.maxLpa ?? 0));
 // Students named in more than one company's results, counted from the private result lists; names are not published.
 export const PLACEMENT_OVERLAP = {
-  multipleCompanies: 61,
+  multipleCompanies: 62,
   tcsAndOther: 49,
   hclAndOther: 21,
 };

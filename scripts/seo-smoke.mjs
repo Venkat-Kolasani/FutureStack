@@ -173,7 +173,7 @@ async function main() {
     }
     if (!placements.body.includes('not an official university report')) fail('placement report missing source context');
     if (!placements.body.includes('href="https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H"')) fail('placement report missing original Reddit source');
-    if (!/02 \/ THE SELECTIONS<\/span><strong>460/.test(placements.body)) fail('placement total must exclude provisional HCL');
+    if (!/02 \/ THE SELECTIONS<\/span><strong>461/.test(placements.body)) fail('placement total must exclude provisional HCL');
     if (!placements.body.includes('NOT FINAL · EXCLUDED FROM TOTALS')) fail('placement report missing provisional-count warning');
     const placementTypes = landingStructuredData(placements.body).flat().map((block) => block['@type']);
     for (const type of ['WebPage', 'Dataset', 'FAQPage', 'BreadcrumbList']) {
@@ -187,7 +187,7 @@ async function main() {
     const placementCsv = await fetchUrl('/srm-ap-placements/data.csv');
     if (placementCsv.status !== 200 || !placementCsv.body.startsWith('company,')) fail('placement CSV missing header');
     const placementJson = JSON.parse((await fetchUrl('/srm-ap-placements/data.json')).body);
-    if (placementJson.summary?.selections_including_mass_hiring !== 460) fail('placement JSON total must exclude provisional HCL');
+    if (placementJson.summary?.selections_including_mass_hiring !== 461) fail('placement JSON total must exclude provisional HCL');
     for (const [name, body] of Object.entries({ placementMd: placementMd.body, placementCsv: placementCsv.body })) {
       if (/AP\d{11}/.test(body)) fail(`${name} must not contain registration numbers`);
     }
