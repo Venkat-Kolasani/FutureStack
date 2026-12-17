@@ -136,6 +136,11 @@ async function main() {
 
     const landing = await fetchUrl('/');
     if (landing.status !== 200) fail(`landing status ${landing.status}`);
+    if (!landing.headers.get('content-security-policy')?.includes("frame-ancestors 'none'")) {
+      fail('landing should send a Content-Security-Policy with frame-ancestors');
+    }
+    if (landing.headers.get('x-frame-options') !== 'DENY') fail('landing should send X-Frame-Options: DENY');
+    if (landing.headers.get('x-content-type-options') !== 'nosniff') fail('landing should send nosniff');
     assertPublicPage('landing', landing.body, {
       canonical: 'futuretracker.online',
       h1: 'Build Your Future',

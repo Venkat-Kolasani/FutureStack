@@ -24,6 +24,8 @@ const app = require('../../src/app');
 
 const authHeader = { Authorization: 'Bearer test-token' };
 const VALID_TOKEN = 'valid-token_123456789012345678901234';
+// The verify limiter allows 5 attempts per token and IP per minute, so lockout tests use their own tokens.
+const lockoutToken = (n) => `${VALID_TOKEN.slice(0, -1)}${n}`;
 const OPPORTUNITY_ID = '00000000-0000-4000-8000-000000000001';
 
 const sampleSnapshot = {
@@ -439,6 +441,7 @@ describe('Share Links API', () => {
             data: shareRow({ passcode_hash: passcodeHash, passcode_salt: passcodeSalt }),
             error: null,
         }));
+        mockRpc.mockResolvedValueOnce({ data: null, error: null });
 
         const res = await request(app)
             .post(`/api/public/share-links/${VALID_TOKEN}/verify`)
@@ -446,15 +449,112 @@ describe('Share Links API', () => {
 
         expect(res.status).toBe(401);
         expect(res.body.error).toBe('Invalid Passcode');
+        expect(mockRpc).toHaveBeenCalledTimes(1);
+        expect(mockRpc).toHaveBeenCalledWith('record_share_passcode_failure', {
+            p_share_id: shareRow().id,
+            p_max_attempts: 10,
+            p_lock_seconds: 3600,
+        });
+    });
+
+    it('POST /api/public/share-links/:token/verify locks the link after too many wrong passcodes', async () => {
+        const { passcodeHash, passcodeSalt } = createPasscodeHash('1234');
+        mockFrom
+            .mockReturnValueOnce(createChain({
+                data: shareRow({ passcode_hash: passcodeHash, passcode_salt: passcodeSalt }),
+                error: null,
+            }))
+            .mockReturnValueOnce(createChain({
+                data: { failed_passcode_attempts: 9, passcode_locked_until: null },
+                error: null,
+            }));
+        mockRpc.mockResolvedValueOnce({ data: new Date(Date.now() + 3600 * 1000).toISOString(), error: null });
+
+        const res = await request(app)
+            .post(`/api/public/share-links/${lockoutToken(1)}/verify`)
+            .send({ passcode: '9999' });
+
+        expect(res.status).toBe(429);
+        expect(res.body.error).toBe('Share Link Locked');
+        expect(Number(res.headers['retry-after'])).toBeGreaterThan(3500);
+        expect(res.body).not.toHaveProperty('snapshot');
+    });
+
+    it('POST /api/public/share-links/:token/verify rejects even the right passcode while locked', async () => {
+        const { passcodeHash, passcodeSalt } = createPasscodeHash('1234');
+        mockFrom
+            .mockReturnValueOnce(createChain({
+                data: shareRow({ passcode_hash: passcodeHash, passcode_salt: passcodeSalt }),
+                error: null,
+            }))
+            .mockReturnValueOnce(createChain({
+                data: { failed_passcode_attempts: 0, passcode_locked_until: new Date(Date.now() + 600 * 1000).toISOString() },
+                error: null,
+            }));
+
+        const res = await request(app)
+            .post(`/api/public/share-links/${lockoutToken(2)}/verify`)
+            .send({ passcode: '1234' });
+
+        expect(res.status).toBe(429);
+        expect(res.body).not.toHaveProperty('snapshot');
         expect(mockRpc).not.toHaveBeenCalled();
+    });
+
+    it('POST /api/public/share-links/:token/verify clears failed attempts after the right passcode', async () => {
+        const { passcodeHash, passcodeSalt } = createPasscodeHash('1234');
+        const clearChain = createChain({ data: null, error: null });
+        mockFrom
+            .mockReturnValueOnce(createChain({
+                data: shareRow({ passcode_hash: passcodeHash, passcode_salt: passcodeSalt }),
+                error: null,
+            }))
+            .mockReturnValueOnce(createChain({
+                data: { failed_passcode_attempts: 3, passcode_locked_until: new Date(Date.now() - 1000).toISOString() },
+                error: null,
+            }))
+            .mockReturnValueOnce(clearChain);
+        mockServeShare(shareRow({ passcode_hash: passcodeHash, passcode_salt: passcodeSalt }));
+
+        const res = await request(app)
+            .post(`/api/public/share-links/${lockoutToken(3)}/verify`)
+            .send({ passcode: '1234' });
+
+        expect(res.status).toBe(200);
+        expect(clearChain.update).toHaveBeenCalledWith({ failed_passcode_attempts: 0 });
+    });
+
+    it('POST /api/public/share-links/:token/verify still answers before the lockout migration is applied', async () => {
+        const { passcodeHash, passcodeSalt } = createPasscodeHash('1234');
+        mockFrom
+            .mockReturnValueOnce(createChain({
+                data: shareRow({ passcode_hash: passcodeHash, passcode_salt: passcodeSalt }),
+                error: null,
+            }))
+            .mockReturnValueOnce(createChain({ data: null, error: { code: '42703', message: 'column does not exist' } }));
+        mockRpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'function not found' } });
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const res = await request(app)
+            .post(`/api/public/share-links/${lockoutToken(4)}/verify`)
+            .send({ passcode: '9999' });
+
+        expect(res.status).toBe(401);
+        expect(res.body.error).toBe('Invalid Passcode');
+        warn.mockRestore();
     });
 
     it('POST /api/public/share-links/:token/verify returns snapshot on correct passcode', async () => {
         const { passcodeHash, passcodeSalt } = createPasscodeHash('1234');
-        mockFrom.mockReturnValueOnce(createChain({
-            data: shareRow({ passcode_hash: passcodeHash, passcode_salt: passcodeSalt }),
-            error: null,
-        }));
+        mockFrom
+            .mockReturnValueOnce(createChain({
+                data: shareRow({ passcode_hash: passcodeHash, passcode_salt: passcodeSalt }),
+                error: null,
+            }))
+            .mockReturnValueOnce(createChain({
+                data: { failed_passcode_attempts: 0, passcode_locked_until: null },
+                error: null,
+            }));
         mockServeShare(shareRow({ view_count: 4, passcode_hash: passcodeHash, passcode_salt: passcodeSalt }));
 
         const res = await request(app)
