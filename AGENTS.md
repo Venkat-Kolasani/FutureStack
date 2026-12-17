@@ -11,6 +11,7 @@ FutureStack is a production-oriented career and hackathon workspace. `docs/DOCUM
 - Validate every v1 route body, query, and parameter with the shared Joi middleware before database access.
 - Treat PostgreSQL constraints as the final guard for invariants that must remain correct under concurrent requests.
 - Do not expose Supabase service-role credentials to the browser or add paid infrastructure without an explicit user request.
+- Before updating the SRM AP placement tracker, read `docs/PLACEMENT_UPDATES.md`. Student names and registration numbers go only to the private `placement_private` Supabase schema; the website and repository hold counts only.
 
 ## Quality bar
 
