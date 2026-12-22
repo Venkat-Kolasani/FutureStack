@@ -85,6 +85,22 @@ function scanFrontendSrc() {
     }
 }
 
+// Placement results are public aggregates only: no runtime code may reference the private schema.
+function scanPrivatePlacementBoundary() {
+    for (const dir of ['src', 'backend/src', 'extensions']) {
+        for (const file of walkDir(path.join(ROOT, dir))) {
+            if (!/\.(?:js|jsx|ts|tsx|mjs|cjs|json)$/.test(file)) continue;
+            const content = fs.readFileSync(file, 'utf8');
+            if (/\bplacement_private\b/i.test(content)) {
+                errors.push(`${relPath(file)}: runtime code must not reference the private placement schema`);
+            }
+            if (/\bAP[0-9]{11}\b/i.test(content)) {
+                errors.push(`${relPath(file)}: possible private student registration number`);
+            }
+        }
+    }
+}
+
 function scanNewConsoleLogInRoutes() {
     const diff = gitDiff('origin/main', 'backend/src/routes/');
     const added = diff
@@ -138,6 +154,7 @@ function scanNewDependencies() {
 }
 
 scanFrontendSrc();
+scanPrivatePlacementBoundary();
 scanNewConsoleLogInRoutes();
 scanNewDependencies();
 

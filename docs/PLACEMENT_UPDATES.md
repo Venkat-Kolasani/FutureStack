@@ -9,12 +9,12 @@ The website shows counts only. Student names, registration numbers, email addres
 | Data | Where it goes | Who can read it |
 |---|---|---|
 | Company, package, stipend, selection count, overlap totals | `src/content/placements.ts` (public) | Everyone, through the website, `data.md/.csv/.json` and `llms.txt` |
-| Student name, registration number, the row per student per offer | `placement_private` schema in Supabase | Only the Supabase dashboard and the service role |
+| Student name, registration number, the row per student per offer | `placement_private` schema in Supabase | Only authorized database administrators (dashboard or admin connection) |
 
 Rules:
 
 - Never put a student's name, registration number or email in the repository, a commit message, a PR title or body, a code comment, a test fixture, the website, the data exports, `llms.txt`, or analytics events.
-- Nothing in the app reads `placement_private`. Do not add API routes, `supabase.from()` calls, Data API exposure, RLS policies, or grants for `anon` or `authenticated` on that schema. The schema, its grants and its views are defined in `supabase/migrations/20261212100000_private_placement_records.sql`.
+- Nothing in the app reads `placement_private`. Do not add API routes, `supabase.from()` calls, Data API exposure, RLS policies, or grants for `anon`, `authenticated`, or the application `service_role` on that schema. The schema and views are defined in `supabase/migrations/20261212100000_private_placement_records.sql`; the subsequent isolation migration removes application service-role grants.
 - Overlap is published only as totals (`PLACEMENT_OVERLAP`), never as a list.
 
 ## Which mails count
@@ -41,7 +41,7 @@ Special cases:
 ## Update steps
 
 1. **Find new mails.** Search for result mails sent after `DATA_CHECKED` in `src/content/placements.ts`, and read each one in full.
-2. **Update the private records first.** In one transaction, insert the company into `placement_private.companies` (if it is new), each student into `students` (`on conflict (reg_no) do nothing`), and one row per offer into `selections`, with `company_name_in_email`, `name_as_announced`, `result_type`, `announced_on`, `role`, `package_text` (exactly as written), the CTC and stipend ranges, `offer_kind` (`full_time`, `summer_internship`, `internship_only` or `ppo`) and `counted_in_public_totals`. Use the session-pooler connection string, since the direct database host is IPv6-only.
+2. **Update the private records first.** In one transaction, insert the company into `placement_private.companies` (if it is new), each student into `students` (`on conflict (reg_no) do nothing`), and one row per offer into `selections`, with `company_name_in_email`, `name_as_announced`, `result_type`, `announced_on`, `role`, `package_text` (exactly as written), the CTC and stipend ranges, `offer_kind` (`full_time`, `summer_internship`, `internship_only` or `ppo`) and `counted_in_public_totals`. Use an authorized database administrator session-pooler connection (not an application service key), since the direct database host is IPv6-only.
 3. **Read the totals back.** Read the counted total (`count(*) filter (where counted_in_public_totals)` on `selections`) and `placement_private.overlap_summary`. The public figures must match these.
 4. **Update the public aggregates** in `src/content/placements.ts`:
    - Add or change the company entry: name, official website, the same `group` as comparable entries, and offers with a label in the form `'<CTC> LPA · ₹<stipend>/month stipend'` plus the count.
