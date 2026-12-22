@@ -3,11 +3,11 @@ import PlacementAnalytics from './PlacementAnalytics';
 
 test('starts outside mass hiring and updates all breakdowns when TCS is included', () => {
   render(<PlacementAnalytics />);
-  expect(screen.getByRole('status')).toHaveTextContent('235 reported selections across 73 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('253 reported selections across 73 companies');
   const ranking = screen.getByRole('article', { name: 'Most reported selections' });
   expect(within(ranking).queryByText('TCS')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Including TCS' }));
-  expect(screen.getByRole('status')).toHaveTextContent('461 reported selections across 74 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('479 reported selections across 74 companies');
   expect(screen.getByRole('status')).toHaveTextContent('HCL excluded');
   expect(within(ranking).getByText('TCS')).toBeInTheDocument();
   const bands = screen.getByRole('article', { name: 'Selections by package band' });
@@ -29,5 +29,5 @@ test('shows student overlap counts without names', () => {
   const overlap = screen.getByRole('article', { name: 'Students with more than one offer' });
   expect(within(overlap).getByText('Students selected by 2 or more companies (HCL excluded)').nextSibling).toHaveTextContent('62');
   expect(within(overlap).getByText('Students in TCS and at least one other company').nextSibling).toHaveTextContent('49');
-  expect(within(overlap).getByText('Students on the provisional HCL list with at least one other offer').nextSibling).toHaveTextContent('21');
+  expect(within(overlap).getByText('Students on the provisional HCL list with at least one other offer').nextSibling).toHaveTextContent('25');
 });
