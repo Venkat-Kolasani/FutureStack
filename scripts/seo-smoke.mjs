@@ -188,8 +188,9 @@ async function main() {
     if (placementCsv.status !== 200 || !placementCsv.body.startsWith('company,')) fail('placement CSV missing header');
     const placementJson = JSON.parse((await fetchUrl('/srm-ap-placements/data.json')).body);
     if (placementJson.summary?.selections_including_mass_hiring !== 479) fail('placement JSON total must exclude provisional HCL');
-    for (const [name, body] of Object.entries({ placementMd: placementMd.body, placementCsv: placementCsv.body })) {
-      if (/AP\d{11}/.test(body)) fail(`${name} must not contain registration numbers`);
+    for (const [name, body] of Object.entries({ placementHtml: placements.body, placementMd: placementMd.body, placementCsv: placementCsv.body, placementJson: JSON.stringify(placementJson) })) {
+      if (/AP\d{11}/i.test(body)) fail(`${name} must not contain registration numbers`);
+      if (/\b(?:placement_private|reg_no|name_as_announced|student_offers)\b/i.test(body)) fail(`${name} must not expose private placement fields`);
     }
     if (!landing.body.includes('/srm-ap-placements')) fail('homepage missing placement report link');
     if (/<a\b[^>]*href="[^"]*github\.com/i.test(landing.body)) fail('homepage should not show GitHub links');
