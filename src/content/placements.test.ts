@@ -2,12 +2,21 @@ import { PLACEMENT_COMPANIES, PLACEMENT_SUMMARY, countedSelections, highestCtc, 
 
 describe('SRM AP placement results checked against result announcements', () => {
   it('preserves company coverage and reported selection totals without inventing unique students', () => {
-    expect(PLACEMENT_SUMMARY).toEqual({ companies: 75, selections: 461, selectionsExcludingMassHiring: 235, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
+    expect(PLACEMENT_SUMMARY).toEqual({ companies: 75, selections: 479, selectionsExcludingMassHiring: 253, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
     expect(new Set(PLACEMENT_COMPANIES.map((company) => company.name)).size).toBe(75);
     const totals = Object.fromEntries(['Higher packages', 'Other companies', 'CTC undisclosed', 'Mass recruitment'].map((group) => [
       group, PLACEMENT_COMPANIES.filter((company) => company.group === group).reduce((sum, company) => sum + countedSelections(company), 0),
     ]));
-    expect(totals).toEqual({ 'Higher packages': 129, 'Other companies': 95, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
+    expect(totals).toEqual({ 'Higher packages': 147, 'Other companies': 95, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
+  });
+
+  it('keeps both IBM drives under the existing company with distinct packages', () => {
+    const ibm = PLACEMENT_COMPANIES.filter((company) => company.name === 'IBM India');
+    expect(ibm).toHaveLength(1);
+    expect(ibm[0].offers.map(({ count, minLpa }) => ({ count, minLpa }))).toEqual([
+      { count: 4, minLpa: 10.75 }, { count: 18, minLpa: 4.5 },
+    ]);
+    expect(selectionCount(ibm[0])).toBe(22);
   });
 
   it('keeps HCL visible as provisional without adding it to any selection total', () => {
