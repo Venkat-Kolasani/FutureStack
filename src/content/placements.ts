@@ -17,7 +17,7 @@ export type PlacementCompany = {
 
 export const PLACEMENT_PATH = '/srm-ap-placements';
 export const SNAPSHOT_PUBLISHED = '2026-12-09';
-export const DATA_CHECKED = '2026-12-22';
+export const DATA_CHECKED = '2026-12-23';
 export const APPROX_STUDENTS_IN_PLACEMENTS = 1200;
 export const COMMUNITY_URL = 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H';
 
@@ -43,6 +43,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Recrivio', group: 'Higher packages', offers: [annual('17.5 LPA · ₹20,000–30,000/month stipend', 1, 17.5)] },
   { name: 'Growth Jockey', website: 'https://www.growthjockey.com/', group: 'Higher packages', offers: [annual('17 LPA · ₹35,000/month stipend', 1, 17)] },
   { name: 'Tredence', website: 'https://www.tredence.com/', group: 'Higher packages', offers: [annual('14.5 LPA', 1, 14.5)] },
+  { name: 'ZoomInfo Technologies India', website: 'https://www.zoominfo.com/', group: 'Higher packages', offers: [annual('12 LPA · ₹45,000/month stipend', 1, 12)] },
   { name: 'Toshiba', website: 'https://www.global.toshiba/', group: 'Higher packages', offers: [annual('10.5 LPA · ₹40,000/month stipend', 2, 10.5)] },
   { name: 'IBM India', website: 'https://www.ibm.com/in-en', group: 'Higher packages', offers: [annual('10.75 LPA · ₹30,000/month stipend', 4, 10.75), annual('4.5 LPA', 18, 4.5)], note: 'Earlier 10.75 LPA drive was women-only; separate 4.5 LPA result announced in December.' },
   { name: 'Seagate Technology', website: 'https://www.seagate.com/', group: 'Higher packages', offers: [annual('10.5–12 LPA · ₹30,000/month stipend', 1, 10.5, 12), annual('10–12 LPA · ₹30,000/month stipend', 1, 10, 12)] },
@@ -113,7 +114,7 @@ export const countedSelections = (company: PlacementCompany) => company.provisio
 export const highestCtc = (company: PlacementCompany) => Math.max(0, ...company.offers.map((offer) => offer.maxLpa ?? 0));
 // Students named in more than one company's results, counted from the private result lists; names are not published.
 export const PLACEMENT_OVERLAP = {
-  multipleCompanies: 62,
+  multipleCompanies: 63,
   tcsAndOther: 49,
   hclAndOther: 25,
 };
