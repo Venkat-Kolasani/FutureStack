@@ -293,6 +293,10 @@ erDiagram
 
 The product has clear relationships, ownership boundaries, constraints, and reporting needs. PostgreSQL fits this better than an unstructured document store. SQL migrations under `docs/` and `supabase/migrations/` record schema evolution, indexes, RLS policies, and triggers. They must be reviewed like application code because an incorrect policy can expose data.
 
+Apply [`20261214154224_reconcile_live_schema_drift.sql`](../supabase/migrations/20261214154224_reconcile_live_schema_drift.sql) as one transaction after the earlier migrations. It restores team-scoped, idempotent vote removal and the nonnegative vote-count check (repairing any negative counts to zero), and indexes dead notification jobs by their last update. It removes five non-unique indexes covered by existing unique indexes, retaining partial indexes. It does not change the `opportunities` realtime policy or publication.
+
+AI settings remain one encrypted row per user, with Gemini and Ollama as supported providers. The migration restores the `user_id` primary key used by the existing API upsert. It aborts without deleting settings if any user has multiple rows or an unsupported provider is stored. Verify the reconciliation on a disposable migrated database with `psql "$LOCAL_DATABASE_URL" -f backend/tests/postgres/schema-drift.sql`.
+
 ### Row-Level Security and service role
 
 RLS is enabled on user-owned tables as defense in depth. In the current server-side design, the API uses a Supabase service-role client, which bypasses RLS. Therefore the primary runtime protection is explicit user scoping in each API query, with RLS protecting against accidental direct database access and future client paths.
