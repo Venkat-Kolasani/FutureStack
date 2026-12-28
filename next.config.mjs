@@ -1,8 +1,13 @@
+import securityHeaders from './src/lib/securityHeaders.js';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   experimental: {
     optimizePackageImports: ['react-icons', 'recharts', 'framer-motion'],
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders.buildSecurityHeaders() }];
   },
   async redirects() {
     return [

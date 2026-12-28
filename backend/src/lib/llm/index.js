@@ -9,7 +9,7 @@
 
 const { generateText: aiGenerateText, generateObject: aiGenerateObject } = require('ai');
 const { createGoogleGenerativeAI } = require('@ai-sdk/google');
-const { createOllama } = require('ollama-ai-provider');
+const { createOllama } = require('ollama-ai-provider-v2');
 
 const DEFAULT_PROVIDER = (process.env.LLM_PROVIDER || 'gemini').toLowerCase();
 const DEFAULT_MODEL = process.env.LLM_MODEL || (DEFAULT_PROVIDER === 'ollama' ? 'llama3.2' : 'gemini-3.1-flash-lite');
