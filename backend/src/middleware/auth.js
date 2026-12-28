@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { supabase } = require('../lib/supabase');
+const { isApiKeyToken, resolveApiKeyUser } = require('../lib/apiKeys');
 const { normalizeEmail, tryFetchPrimaryEmailFromClerk } = require('../lib/clerkEmail');
 
 // In-memory cache for user IDs to avoid database lookups on every request
@@ -71,24 +72,32 @@ if (hasPublicKey) {
 }
 
 /**
- * Clerk JWT Authentication Middleware
- * Validates Bearer token using jsonwebtoken library (NO network calls)
- * 
- * REQUIRED: Set CLERK_JWT_PUBLIC_KEY environment variable
+ * Authenticates personal access tokens or verifies Clerk JWTs locally.
+ *
+ * Clerk JWT authentication requires CLERK_JWT_PUBLIC_KEY.
  * Get from: Clerk Dashboard > Configure > API Keys > Show JWT Public Key
  */
 const requireAuth = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
+        const token = authHeader?.startsWith('Bearer ')
+            ? authHeader.split(' ')[1]
+            : req.headers['x-api-key'];
 
-        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        if (!token) {
             return res.status(401).json({
                 error: 'Unauthorized',
-                message: 'Missing or invalid Authorization header'
+                message: 'Missing or invalid authentication header'
             });
         }
 
-        const token = authHeader.split(' ')[1];
+        if (isApiKeyToken(token)) {
+            const user = await resolveApiKeyUser(token);
+            if (!user) return res.status(401).json({ error: 'Unauthorized', message: 'Invalid API key' });
+
+            req.auth = { ...user, authMethod: 'api_key' };
+            return next();
+        }
 
         // Check if we have the public key configured
         if (!jwtPublicKey) {
@@ -126,7 +135,8 @@ const requireAuth = async (req, res, next) => {
         req.auth = {
             userId: payload.sub,
             sessionId: payload.sid,
-            email: payload.email || payload.primary_email || payload.email_address
+            email: payload.email || payload.primary_email || payload.email_address,
+            authMethod: 'clerk_jwt'
         };
 
         // Get or create user in Supabase (with caching)

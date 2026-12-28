@@ -4,7 +4,7 @@
  * POST /api/documents/:id/ai-check  – Run the AI resume check pipeline
  * GET  /api/documents/:id/ai-check  – Fetch the latest AI check result
  *
- * Both routes are authenticated via requireAuth (Clerk JWT).
+ * Both routes are authenticated via requireAuth.
  * A dedicated AI rate limiter on POST only keeps LLM costs in check.
  */
 
