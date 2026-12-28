@@ -4,21 +4,16 @@
   "description": "FutureTracker is a free career workspace for students and developers. Track job applications, internships, and hackathon deadlines.",
   "icons": [
     {
-      "src": "favicon.png",
-      "sizes": "192x192 512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "favicon.png",
-      "type": "image/png",
+      "src": "/favicon.png",
       "sizes": "192x192",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "favicon.png",
-      "type": "image/png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "start_url": ".",
