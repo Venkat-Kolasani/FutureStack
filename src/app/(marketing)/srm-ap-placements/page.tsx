@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { FiArrowDown, FiArrowUpRight, FiBarChart2, FiBriefcase, FiCheck, FiLayers, FiTarget } from 'react-icons/fi';
 import { JsonLd } from '@/components/seo/JsonLd';
+import DomainMigrationNotice from '@/components/common/DomainMigrationNotice';
 import PlacementDirectory from '@/components/placements/PlacementDirectory';
 import PlacementAnalytics from '@/components/placements/PlacementAnalytics';
 import PlacementCta from '@/components/placements/PlacementCta';
@@ -37,6 +38,7 @@ export default function PlacementsPage() {
       <Link href="#your-next-chapter" className={styles.navCta}>Try FutureTracker <FiArrowUpRight aria-hidden="true" /></Link>
     </nav></header>
     <main id="main-content">
+      <div className={`${styles.wrap} pt-4`}><DomainMigrationNotice placement /></div>
       <section className={styles.hero} aria-labelledby="placement-title"><div className={styles.heroInner}>
         <div className={styles.heroCopy}>
           <div className={styles.edition}><span /> PLACEMENT RESULTS <span className={styles.editionDivider}>/</span> CLASS OF 2027</div>

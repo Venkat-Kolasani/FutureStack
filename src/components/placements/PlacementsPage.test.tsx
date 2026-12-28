@@ -56,3 +56,11 @@ test('answers common placement questions and links the data and guides', () => {
   expect(within(faq).getByRole('link', { name: 'CSV' })).toHaveAttribute('href', '/srm-ap-placements/data.csv');
   expect(within(faq).getByRole('link', { name: 'Internship application tracker for students' })).toHaveAttribute('href', '/guides/internship-application-tracker');
 });
+
+
+test('shows a dismissible domain migration notice to placement visitors', () => {
+  render(<PlacementsPage />);
+  const notice = screen.getByRole('complementary', { name: 'Domain migration notice' });
+  expect(within(notice).getByRole('link', { name: 'futuretracker.app' })).toHaveAttribute('href', 'https://futuretracker.app/srm-ap-placements');
+  expect(within(notice).getByRole('button', { name: 'Dismiss domain migration notice' })).toBeInTheDocument();
+});
