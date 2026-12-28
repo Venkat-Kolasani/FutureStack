@@ -5,8 +5,9 @@ import { SITE_URL } from '@/lib/site';
 
 const DISMISS_KEY = 'futuretracker-domain-notice-2026-12';
 
-export default function DomainMigrationNotice({ placement = false }: { placement?: boolean }) {
-  const dismissKey = placement ? `${DISMISS_KEY}-placement` : DISMISS_KEY;
+export default function DomainMigrationNotice({ surface = 'app' }: { surface?: 'app' | 'home' | 'placement' }) {
+  const placement = surface === 'placement';
+  const dismissKey = surface === 'app' ? DISMISS_KEY : `${DISMISS_KEY}-${surface}`;
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {

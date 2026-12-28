@@ -1,6 +1,7 @@
 import { FiBarChart2, FiBookOpen, FiBriefcase, FiCode, FiFileText, FiLayers } from 'react-icons/fi';
 import Link from 'next/link';
 import FAQ from '@/components/common/FAQ';
+import DomainMigrationNotice from '@/components/common/DomainMigrationNotice';
 import Footer from '@/components/common/Footer';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { FAQ_ITEMS } from '@/content/faq';
@@ -143,8 +144,9 @@ export default function LandingPage() {
 
       <LandingNav />
 
-      <main id="main-content" className="relative z-10 min-h-screen flex flex-col justify-center pt-20 px-6">
-        <div className="max-w-5xl mx-auto text-center">
+      <main id="main-content" className="relative z-10 min-h-screen flex flex-col pt-24 px-6">
+        <div className="mx-auto w-full max-w-7xl"><DomainMigrationNotice surface="home" /></div>
+        <div className="max-w-5xl mx-auto text-center flex flex-1 flex-col items-center justify-center py-10">
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-8 leading-tight">
             Build Your Future, <br />
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-gray-900 via-gray-800 to-gray-600 dark:from-white dark:via-gray-200 dark:to-gray-400">

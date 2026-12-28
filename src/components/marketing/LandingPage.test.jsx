@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ThemeProvider } from '@/context/ThemeContext';
 import LandingPage from '@/components/marketing/LandingPage';
 
@@ -54,4 +54,15 @@ test('promotes the public placement report and hides GitHub throughout the homep
     expect(link).toHaveAttribute('href', '/srm-ap-placements');
   });
   expect(document.querySelector('a[href*="github.com"]')).toBeNull();
+});
+
+
+test('shows the new domain on the public homepage and allows dismissal', () => {
+  localStorage.clear();
+  renderLanding();
+  const notice = screen.getByRole('complementary', { name: 'Domain migration notice' });
+  expect(within(notice).getByRole('link', { name: 'futuretracker.app' })).toHaveAttribute('href', 'https://futuretracker.app');
+  fireEvent.click(within(notice).getByRole('button', { name: 'Dismiss domain migration notice' }));
+  expect(screen.queryByRole('complementary', { name: 'Domain migration notice' })).not.toBeInTheDocument();
+  localStorage.clear();
 });

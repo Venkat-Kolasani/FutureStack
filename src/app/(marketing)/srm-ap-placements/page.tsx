@@ -38,7 +38,7 @@ export default function PlacementsPage() {
       <Link href="#your-next-chapter" className={styles.navCta}>Try FutureTracker <FiArrowUpRight aria-hidden="true" /></Link>
     </nav></header>
     <main id="main-content">
-      <div className={`${styles.wrap} pt-4`}><DomainMigrationNotice placement /></div>
+      <div className={`${styles.wrap} pt-4`}><DomainMigrationNotice surface="placement" /></div>
       <section className={styles.hero} aria-labelledby="placement-title"><div className={styles.heroInner}>
         <div className={styles.heroCopy}>
           <div className={styles.edition}><span /> PLACEMENT RESULTS <span className={styles.editionDivider}>/</span> CLASS OF 2027</div>

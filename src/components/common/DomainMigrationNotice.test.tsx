@@ -18,12 +18,12 @@ describe('DomainMigrationNotice', () => {
     const { unmount } = render(<DomainMigrationNotice />);
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss domain migration notice' }));
     unmount();
-    const placement = render(<DomainMigrationNotice placement />);
+    const placement = render(<DomainMigrationNotice surface="placement" />);
     expect(screen.getByRole('link', { name: 'futuretracker.app' })).toHaveAttribute('href', 'https://futuretracker.app/srm-ap-placements');
     expect(screen.getByText(/placement tracker is still here/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss domain migration notice' }));
     placement.unmount();
-    render(<DomainMigrationNotice placement />);
+    render(<DomainMigrationNotice surface="placement" />);
     expect(screen.queryByRole('complementary', { name: 'Domain migration notice' })).not.toBeInTheDocument();
   });
 });
