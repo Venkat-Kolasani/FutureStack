@@ -100,6 +100,28 @@ function mockServeShare(row) {
 }
 
 describe('Share Links API', () => {
+    it('redacts share and invite tokens from request logs', async () => {
+        const inviteToken = 'b'.repeat(43);
+        const previousEnv = process.env.NODE_ENV;
+        const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+        process.env.NODE_ENV = 'development';
+
+        try {
+            mockFrom.mockReturnValue(createChain({ data: null, error: { code: 'PGRST116' } }));
+            await request(app).get(`/api/v1/public/share-links/${VALID_TOKEN}`).expect(410);
+            await request(app).post(`/api/v1/hackathons/invites/${inviteToken}/accept`).expect(401);
+
+            const messages = log.mock.calls.flat().join('\n');
+            expect(messages).toContain('/api/v1/public/share-links/[token]');
+            expect(messages).toContain('/api/v1/hackathons/invites/[token]/accept');
+            expect(messages).not.toContain(VALID_TOKEN);
+            expect(messages).not.toContain(inviteToken);
+        } finally {
+            process.env.NODE_ENV = previousEnv;
+            log.mockRestore();
+        }
+    });
+
     beforeEach(() => {
         mockFrom.mockReset();
         mockRpc.mockReset();

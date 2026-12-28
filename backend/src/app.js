@@ -32,6 +32,13 @@ const legacyApiRouter = express.Router();
 const API_V1_PREFIX = '/api/v1';
 const LEGACY_API_SUNSET = 'Thu, 31 Dec 2026 23:59:59 GMT';
 
+function requestLogPath(req) {
+    return req.originalUrl.split('?')[0].replace(
+        /^(\/api(?:\/v1)?\/(?:hackathons\/invites|public\/share-links)\/)[^/]+/i,
+        '$1[token]'
+    );
+}
+
 // =============================================================================
 // Trust Proxy Configuration
 // =============================================================================
@@ -112,7 +119,7 @@ app.use((req, res, next) => {
             type: 'HTTP_REQUEST',
             requestId: req.requestId,
             method: req.method,
-            path: req.baseUrl + req.path,
+            path: requestLogPath(req),
             statusCode: res.statusCode,
             durationMs: Number(durationMs.toFixed(2)),
         }));
@@ -179,7 +186,7 @@ const writeOperationsLimiter = rateLimit({
 
 if (process.env.NODE_ENV === 'development') {
     app.use((req, res, next) => {
-        console.log(`${new Date().toISOString()} ${req.method} ${req.path}`);
+        console.log(`${new Date().toISOString()} ${req.method} ${requestLogPath(req)}`);
         next();
     });
 }
@@ -194,7 +201,7 @@ app.use((req, res, next) => {
             timestamp: new Date().toISOString(),
             type: 'REQUEST',
             method: req.method,
-            path: req.path,
+            path: requestLogPath(req),
             ip: clientIp
         }));
 
@@ -204,7 +211,7 @@ app.use((req, res, next) => {
                 timestamp: new Date().toISOString(),
                 type: 'RESPONSE',
                 method: req.method,
-                path: req.path,
+                path: requestLogPath(req),
                 statusCode: res.statusCode,
                 success: res.statusCode >= 200 && res.statusCode < 300,
                 ip: clientIp

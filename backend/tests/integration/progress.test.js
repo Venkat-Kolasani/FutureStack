@@ -369,7 +369,9 @@ describe('Progress API', () => {
             trackName: 'DSA',
             templateType: 'leetcode',
             whatDidYouLearn: 'Updated insight',
+            metadata: logRow.metadata,
         });
+        expect(updateChain.update).toHaveBeenCalledWith({ what_did_you_learn: 'Updated insight' });
         expectUserScoped(fetchChain);
         expectUserScoped(updateChain);
     });

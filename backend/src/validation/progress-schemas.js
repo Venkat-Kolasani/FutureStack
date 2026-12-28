@@ -54,8 +54,7 @@ const metadataSchema = Joi.object()
             Joi.valid(null)
         )
     )
-    .max(20)
-    .default({});
+    .max(20);
 
 const createLogSchema = Joi.object({
     trackId: Joi.string().uuid().required(),
@@ -67,7 +66,7 @@ const createLogSchema = Joi.object({
         otherwise: Joi.string().trim().max(4000).allow('', null).optional(),
     }),
     whatDidYouLearn: Joi.string().trim().max(4000).allow('', null).optional(),
-    metadata: metadataSchema,
+    metadata: metadataSchema.default({}),
     mood: Joi.string().valid(...MOODS).allow(null).optional(),
 });
 

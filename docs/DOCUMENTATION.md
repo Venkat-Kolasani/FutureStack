@@ -56,7 +56,7 @@ The public `/srm-ap-placements` acquisition page presents a static SRM AP 2027 p
 | Hackathon submission reminders | Available, scheduler-configured | The outbox and leased dispatcher create durable in-app notifications. GitHub Actions is an optional best-effort free-tier scheduler; the active-events migration limits new reminder intent to hackathon submissions. |
 | Website notification center and optional Resend email reminders | Implemented, migration/config-gated | The bell page shows persisted website notifications and lets each user opt into email copies. Recipients are resolved from `users.email` or, if that is empty, from Clerk at send time. A per-job delivery record and Resend idempotency key make retried sends safe. |
 | Tags, bulk import/export, advanced filters | Planned | These are intentionally not claimed as shipped features. |
-| Progress Logger | Available | Authenticated `/progress` page with tracks, daily logs, and a yearly heatmap. Data is owned per user and served through `/api/v1/progress`. This is a prep journal, not an analytics suite. |
+| Progress Logger | Available | Authenticated `/progress` page with tracks, daily logs, and a yearly heatmap. Data is owned per user and served through `/api/v1/progress`; partial log updates preserve metadata when omitted. This is a prep journal, not an analytics suite. |
 
 **Production rollout status (checked August 21, 2026):** Active-events, notification-preference, and optional-email migrations live in `supabase/migrations/` and are applied to the maintainer's Supabase project. Matching API and frontend behavior is on the main branch. Deploy API and web together whenever a database gains new columns or triggers. Optional Resend email remains off until backend env vars and the user's Notifications opt-in are both set. Confirm the email gate with `GET /api/v1/health/deps` (`checks.reminderEmail.enabled`). Clerk session JWTs do not include email by default, so the dispatcher resolves a missing `users.email` from Clerk when it sends.
 
@@ -445,7 +445,11 @@ Hackathons are not modeled as a separate top-level product. They are opportuniti
 
 This is a composition-over-duplication decision: shared lifecycle data remains in `opportunities`; specialized data is normalized into specialized tables. `team_members` remains a name-only display roster, but it is not authorization. `team_memberships` stores an account and an owner/editor/viewer role; the API checks that membership before returning or changing workspace data. Invites contain only a SHA-256 hash of an opaque token and are redeemed in a row-locked database function, so two concurrent acceptance attempts cannot make one invite valid twice.
 
+Apply [`20261213085649_fix_accept_team_invite.sql`](../supabase/migrations/20261213085649_fix_accept_team_invite.sql) after the earlier team migrations to restore valid invite redemption. The replacement function names the membership primary key explicitly, avoiding a collision with its returned `team_id` field. It keeps the same API and service-role permissions; no application redeploy or data backfill is required. On a disposable migrated database, run `psql "$LOCAL_DATABASE_URL" -f backend/tests/postgres/accept-team-invite.sql` to verify valid redemption, single use, expiry, and owner-role preservation.
+
 Idea voting is also enforced where concurrency exists: `idea_votes` has a `(idea_id, user_id)` primary key, while a server-only PostgreSQL function adds or removes the vote and updates `vote_count`. A non-negative `vote_count` check constraint and team-scoped vote deletion protect the aggregate and authorization boundary. The database constraint is the real duplicate-vote protection; an application-level “check then insert” alone would have a time-of-check/time-of-use race. See [ADR-003](adr/ADR-003-idempotent-voting.md) and [ADR-005](adr/ADR-005-team-memberships.md).
+
+Apply [`20261213085747_fix_cast_idea_vote.sql`](../supabase/migrations/20261213085747_fix_cast_idea_vote.sql) to restore vote creation. The replacement function names the vote primary key explicitly, avoiding a collision with its returned `idea_id` field. No application redeploy or data backfill is required. Verify casting, removing, and retrying votes against a disposable migrated database with `psql "$LOCAL_DATABASE_URL" -f backend/tests/postgres/idea-votes.sql`.
 
 ### Hackathon submission reminders: transactional outbox
 
@@ -479,6 +483,8 @@ Share links deliberately expose a **snapshot**, not live data or a recipient's a
 
 The public endpoint returns only the snapshot after token/passcode checks. This reduces the risk that a public page becomes an alternate route into the private dashboard.
 
+Apply [`20261213085837_restrict_share_link_rpc.sql`](../supabase/migrations/20261213085837_restrict_share_link_rpc.sql) to restrict the snapshot-serving RPC to the API's service role. The public Express endpoints still work without a session and continue to enforce the token and any passcode. No application redeploy or data backfill is required. Verify the role grants and active-share behavior with `psql "$LOCAL_DATABASE_URL" -f backend/tests/postgres/share-link-serving.sql`.
+
 ## 8. Security posture
 
 ### Controls that exist now
@@ -492,7 +498,7 @@ The public endpoint returns only the snapshot after token/passcode checks. This 
 - General, write, public-share, and AI-specific rate limits exist.
 - User-owned database tables have RLS policies.
 - Share tokens are hashed; passcodes are salted and hashed; stored recoverable tokens and AI BYOK values are encrypted with authenticated encryption.
-- Team-invite tokens are hashed before persistence; reminder dispatch has a separate bearer token and dead-letter visibility is restricted to configured internal users.
+- Team-invite tokens are hashed before persistence, and API request logs redact invite and public-share tokens. Reminder dispatch has a separate bearer token and dead-letter visibility is restricted to configured internal users.
 - No backend secrets are placed in `NEXT_PUBLIC_*` variables. The Next.js `CLERK_SECRET_KEY` is server-only on Vercel (middleware), not a browser secret.
 
 ### What I would not overclaim
