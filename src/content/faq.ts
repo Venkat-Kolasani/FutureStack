@@ -17,11 +17,11 @@ export const FAQ_ITEMS = [
   {
     question: 'Is FutureTracker really free?',
     answer:
-      'Yes. Core features including application tracking, hackathon management, and analytics are free to use at futuretracker.online.',
+      'Yes. Core features including application tracking, hackathon management, and analytics are free to use at futuretracker.app.',
   },
   {
     question: 'How do I get started?',
     answer:
-      'Sign up at futuretracker.online with email or a social account, add your first internship or hackathon, or install the Chrome extension from the repository docs to save from a job listing tab. No credit card required.',
+      'Sign up at futuretracker.app with email or a social account, add your first internship or hackathon, or install the Chrome extension from the repository docs to save from a job listing tab. No credit card required.',
   },
 ] as const;

@@ -27,7 +27,7 @@ test('answers FAQs with the current figures and ends with FutureTracker', () => 
   expect(text).toContain('TCS selected 226 students');
   expect(text).toContain('HCL’s 241 selections are provisional');
   expect(text).not.toContain('Visa (');
-  expect(faq[faq.length - 1].answer).toContain('https://futuretracker.online');
+  expect(faq[faq.length - 1].answer).toContain('https://futuretracker.app');
 });
 
 test('publishes Dataset, FAQPage and breadcrumb structured data', () => {

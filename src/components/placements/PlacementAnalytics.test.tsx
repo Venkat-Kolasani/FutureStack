@@ -3,11 +3,11 @@ import PlacementAnalytics from './PlacementAnalytics';
 
 test('starts outside mass hiring and updates all breakdowns when TCS is included', () => {
   render(<PlacementAnalytics />);
-  expect(screen.getByRole('status')).toHaveTextContent('254 reported selections across 74 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('255 reported selections across 74 companies');
   const ranking = screen.getByRole('article', { name: 'Most reported selections' });
   expect(within(ranking).queryByText('TCS')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Including TCS' }));
-  expect(screen.getByRole('status')).toHaveTextContent('480 reported selections across 75 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('481 reported selections across 75 companies');
   expect(screen.getByRole('status')).toHaveTextContent('HCL excluded');
   expect(within(ranking).getByText('TCS')).toBeInTheDocument();
   const bands = screen.getByRole('article', { name: 'Selections by package band' });

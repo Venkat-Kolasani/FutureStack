@@ -39,7 +39,7 @@ VITE_SYNC_HOST=http://localhost:3000
 ```dotenv
 VITE_CLERK_PUBLISHABLE_KEY=pk_live_your_key_here
 VITE_API_BASE=https://futurestack-aeyn.onrender.com
-VITE_SYNC_HOST=https://clerk.futuretracker.online
+VITE_SYNC_HOST=https://clerk.futuretracker.app
 ```
 
 ### 3. Build the extension
@@ -84,7 +84,7 @@ CORS_ORIGIN=http://localhost:3000,chrome-extension://ocadhiiiainnijhhimhmpagfdmf
 
 **Production:**
 ```dotenv
-CORS_ORIGIN=https://futuretracker.online,chrome-extension://ocadhiiiainnijhhimhmpagfdmfcnfmj
+CORS_ORIGIN=https://futuretracker.app,https://futuretracker.online,chrome-extension://ocadhiiiainnijhhimhmpagfdmfcnfmj
 ```
 
 ## What it extracts
@@ -112,7 +112,7 @@ Drafts are stored per tab/listing in `chrome.storage.session` so an accidental p
 
 ## Manual Test Plan
 
-1. Sign in at [futuretracker.online](https://futuretracker.online), then close and reopen the side panel
+1. Sign in at [futuretracker.app](https://futuretracker.app), then close and reopen the side panel
 2. Visit a concrete job listing page, for example:
    - LinkedIn: `https://www.linkedin.com/jobs/view/4415735571/`
    - Greenhouse: a public `https://boards.greenhouse.io/{company}/jobs/{id}` posting
@@ -125,7 +125,7 @@ Drafts are stored per tab/listing in `chrome.storage.session` so an accidental p
 4. Select another paragraph on the page, click **Add selection**, and confirm the panel stayed open
 5. Select category and status
 6. Click **Save opportunity**
-7. Go to [Internships](https://futuretracker.online/internships) or [Hackathons](https://futuretracker.online/hackathons) and confirm the entry appears
+7. Go to [Internships](https://futuretracker.app/internships) or [Hackathons](https://futuretracker.app/hackathons) and confirm the entry appears
 
 ## Running Tests
 ```bash

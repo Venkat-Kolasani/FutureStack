@@ -4,7 +4,7 @@ import TeamManagementPanel from './TeamManagementPanel';
 
 const renderPanel = () => {
     const onCreateInvite = jest.fn().mockResolvedValue({
-        inviteUrl: 'https://futuretracker.online/hackathons/invites/single-use-token',
+        inviteUrl: 'https://futuretracker.app/hackathons/invites/single-use-token',
     });
 
     render(

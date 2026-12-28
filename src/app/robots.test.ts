@@ -43,6 +43,6 @@ describe('robots', () => {
       '/share',
     ]));
 
-    expect(result.sitemap).toBe('https://futuretracker.online/sitemap.xml');
+    expect(result.sitemap).toBe('https://futuretracker.app/sitemap.xml');
   });
 });

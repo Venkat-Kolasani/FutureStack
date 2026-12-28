@@ -17,7 +17,7 @@ export type PlacementCompany = {
 
 export const PLACEMENT_PATH = '/srm-ap-placements';
 export const SNAPSHOT_PUBLISHED = '2026-12-09';
-export const DATA_CHECKED = '2026-12-23';
+export const DATA_CHECKED = '2026-12-28';
 export const APPROX_STUDENTS_IN_PLACEMENTS = 1200;
 export const COMMUNITY_URL = 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H';
 
@@ -46,7 +46,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'ZoomInfo Technologies India', website: 'https://www.zoominfo.com/', group: 'Higher packages', offers: [annual('12 LPA · ₹45,000/month stipend', 1, 12)] },
   { name: 'Toshiba', website: 'https://www.global.toshiba/', group: 'Higher packages', offers: [annual('10.5 LPA · ₹40,000/month stipend', 2, 10.5)] },
   { name: 'IBM India', website: 'https://www.ibm.com/in-en', group: 'Higher packages', offers: [annual('10.75 LPA · ₹30,000/month stipend', 4, 10.75), annual('4.5 LPA', 18, 4.5)], note: 'Earlier 10.75 LPA drive was women-only; separate 4.5 LPA result announced in December.' },
-  { name: 'Seagate Technology', website: 'https://www.seagate.com/', group: 'Higher packages', offers: [annual('10.5–12 LPA · ₹30,000/month stipend', 1, 10.5, 12), annual('10–12 LPA · ₹30,000/month stipend', 1, 10, 12)] },
+  { name: 'Seagate Technology', website: 'https://www.seagate.com/', group: 'Higher packages', offers: [annual('10.5–12 LPA · ₹30,000/month stipend', 1, 10.5, 12), annual('10–12 LPA · ₹30,000/month stipend', 1, 10, 12), annual('10–12 LPA', 1, 10, 12)] },
   { name: 'Infosys', website: 'https://www.infosys.com/', group: 'Higher packages', offers: [annual('11 LPA', 5, 11), annual('7 LPA', 30, 7), annual('11 LPA · HackWithInfy', 4, 11), annual('7 LPA · HackWithInfy', 6, 7)], note: 'Includes the separate HackWithInfy results; 2 students appear in both lists.' },
   { name: 'Algo University', website: 'https://www.algouniversity.com/', group: 'Higher packages', offers: [annual('10–22 LPA · ₹30,000/month stipend', 2, 10, 22), annual('10–20 LPA · ₹30,000/month stipend', 1, 10, 20)] },
   { name: 'Versa Networks', website: 'https://versa-networks.com/', group: 'Higher packages', offers: [annual('11.74 LPA · ₹30,000/month stipend', 4, 11.74)] },

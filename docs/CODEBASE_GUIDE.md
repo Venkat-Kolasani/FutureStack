@@ -8,7 +8,7 @@ A full-stack Next.js + Express app that helps students track internships and hac
 
 | Environment | URL |
 |-------------|-----|
-| Frontend | [futuretracker.online](https://futuretracker.online) |
+| Frontend | [futuretracker.app](https://futuretracker.app) |
 | Backend API | [futurestack-aeyn.onrender.com/api/v1](https://futurestack-aeyn.onrender.com/api/v1) |
 | API liveness | [GET /api/v1/health](https://futurestack-aeyn.onrender.com/api/v1/health) |
 | Dependency readiness | [GET /api/v1/health/deps](https://futurestack-aeyn.onrender.com/api/v1/health/deps) |

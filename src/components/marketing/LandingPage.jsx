@@ -72,7 +72,7 @@ const websiteLd = {
   url: SITE_URL,
   description: SITE_DESCRIPTION,
   disambiguatingDescription:
-    'Student career workspace at futuretracker.online. Not the sustainability company at futuretracker.com.',
+    'Student career workspace at futuretracker.app. Not the sustainability company at futuretracker.com.',
   publisher: { '@id': `${SITE_URL}/#organization` },
 };
 
@@ -80,7 +80,7 @@ const webApplicationLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
   name: SITE_NAME,
-  alternateName: 'FutureTracker.online',
+  alternateName: 'FutureTracker.app',
   url: SITE_URL,
   description: SITE_DESCRIPTION,
   applicationCategory: 'ProductivityApplication',
@@ -106,11 +106,11 @@ const organizationLd = {
   '@type': 'Organization',
   '@id': `${SITE_URL}/#organization`,
   name: SITE_NAME,
-  alternateName: 'FutureTracker.online',
+  alternateName: 'FutureTracker.app',
   url: SITE_URL,
   logo: OG_IMAGE,
   description:
-    'Student career workspace at futuretracker.online. Not affiliated with the sustainability platform at futuretracker.com.',
+    'Student career workspace at futuretracker.app. Not affiliated with the sustainability platform at futuretracker.com.',
 };
 
 const faqLd = {

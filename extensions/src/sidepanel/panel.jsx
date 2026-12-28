@@ -177,7 +177,7 @@ export default function SidePanel() {
       const token = await getToken();
       if (!token) {
         setSaveStatus('auth-error');
-        setSaveError('Session expired. Sign in again at futuretracker.online.');
+        setSaveError('Session expired. Sign in again at futuretracker.app.');
         return;
       }
 
@@ -235,7 +235,7 @@ export default function SidePanel() {
           </p>
           <a
             className="btn btn-primary"
-            href="https://futuretracker.online/sign-in"
+            href="https://futuretracker.app/sign-in"
             target="_blank"
             rel="noreferrer"
           >
@@ -430,7 +430,7 @@ export default function SidePanel() {
           {saveStatus === 'saved' ? (
             <a
               className="btn btn-secondary"
-              href={`https://futuretracker.online${dashboardPath}`}
+              href={`https://futuretracker.app${dashboardPath}`}
               target="_blank"
               rel="noreferrer"
             >
