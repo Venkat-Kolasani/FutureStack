@@ -137,7 +137,7 @@ async function main() {
     const landing = await fetchUrl('/');
     if (landing.status !== 200) fail(`landing status ${landing.status}`);
     assertPublicPage('landing', landing.body, {
-      canonical: 'futuretracker.online',
+      canonical: 'futuretracker.app',
       h1: 'Build Your Future',
       copy: 'Application Tracker',
     });
@@ -168,7 +168,7 @@ async function main() {
       canonical: '/srm-ap-placements', h1: 'Placement', copy: 'HCL Technologies',
     });
     const placementOgImage = attr(placements.body, /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i);
-    if (placementOgImage !== 'https://futuretracker.online/srm-ap-placements/share-image') {
+    if (placementOgImage !== 'https://futuretracker.app/srm-ap-placements/share-image') {
       fail(`placement report has incorrect social image: ${placementOgImage}`);
     }
     if (!placements.body.includes('not an official university report')) fail('placement report missing source context');
@@ -183,7 +183,7 @@ async function main() {
     if (!placements.body.includes('type="text/markdown"')) fail('placement report missing Markdown alternate link');
     const placementMd = await fetchUrl('/srm-ap-placements/data.md');
     if (placementMd.status !== 200 || !(placementMd.headers.get('content-type') || '').includes('text/markdown')) fail(`placement Markdown status ${placementMd.status}`);
-    if (!placementMd.body.includes('| Company |') || !placementMd.body.includes('https://futuretracker.online')) fail('placement Markdown missing company table or FutureTracker link');
+    if (!placementMd.body.includes('| Company |') || !placementMd.body.includes('https://futuretracker.app')) fail('placement Markdown missing company table or FutureTracker link');
     const placementCsv = await fetchUrl('/srm-ap-placements/data.csv');
     if (placementCsv.status !== 200 || !placementCsv.body.startsWith('company,')) fail('placement CSV missing header');
     const placementJson = JSON.parse((await fetchUrl('/srm-ap-placements/data.json')).body);
@@ -267,10 +267,10 @@ async function main() {
     if (/\.html(\/|"|'|\s|$)/.test(llms.body) || llms.body.includes('.html')) {
       fail('llms.txt should use clean URLs, not .html paths');
     }
-    if (!llms.body.includes('https://futuretracker.online/about')) {
+    if (!llms.body.includes('https://futuretracker.app/about')) {
       fail('llms.txt should cite /about without .html');
     }
-    if (!llms.body.includes('https://futuretracker.online/srm-ap-placements/data.md')) {
+    if (!llms.body.includes('https://futuretracker.app/srm-ap-placements/data.md')) {
       fail('llms.txt should point agents to the placement data');
     }
 

@@ -40,7 +40,7 @@ export default function PrivacyPage() {
       <h1>How FutureTracker handles your data</h1>
       <p className="lead">
         This page summarizes the privacy posture of FutureTracker at{' '}
-        <a href="https://futuretracker.online">https://futuretracker.online</a>.
+        <a href="https://futuretracker.app">https://futuretracker.app</a>.
       </p>
       <h2>Authentication</h2>
       <p>

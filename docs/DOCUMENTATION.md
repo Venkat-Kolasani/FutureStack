@@ -118,7 +118,7 @@ The exact environment contract lives in `.env.example`, `backend/.env.example`, 
 
 ### Application composition
 
-`src/app/layout.tsx` is the composition root. It is a server component that exports default Metadata API tags (`metadataBase` is `https://futuretracker.online`), loads Inter through `next/font/google`, injects the theme FOUC-prevention script, and wraps the tree in Clerk when a real publishable key is present.
+`src/app/layout.tsx` is the composition root. It is a server component that exports default Metadata API tags (`metadataBase` is `https://futuretracker.app`), loads Inter through `next/font/google`, injects the theme FOUC-prevention script, and wraps the tree in Clerk when a real publishable key is present.
 
 Client-only shell behavior lives in `src/app/providers.tsx`: `ThemeProvider`, `ErrorBoundary`, toast container, PostHog pageviews via `usePathname()`, and Clerk token/reminder side effects. `src/middleware.ts` uses `clerkMiddleware` to protect authenticated routes and leave `/`, `/about`, `/privacy`, `/guides/*`, and `/share/*` public.
 
@@ -130,7 +130,7 @@ Marketing routes in `src/app/(marketing)/` are the SEO surface: the landing page
 
 Marketing HTML is produced by the Next.js server, not by a client bundle. Crawlers that never execute JavaScript still see titles, descriptions, canonicals, Open Graph tags, and JSON-LD.
 
-- `/`, `/about`, `/privacy`, and `/guides/[slug]` are indexable App Router routes. The visible product name is **FutureTracker**; the canonical domain is `https://futuretracker.online`.
+- `/`, `/about`, `/privacy`, and `/guides/[slug]` are indexable App Router routes. The visible product name is **FutureTracker**; the canonical domain is `https://futuretracker.app`.
 - `src/app/sitemap.ts` and `src/app/robots.ts` generate `/sitemap.xml` and `/robots.txt`. Robots allow the public site for search and answer-engine crawlers (`GPTBot`, `ChatGPT-User`, `ClaudeBot`, `anthropic-ai`, `PerplexityBot`, `Google-Extended`, `OAI-SearchBot`, `Claude-SearchBot`, `Applebot-Extended`, `Amazonbot`, `CCBot`, `meta-externalagent`) and disallow authenticated workspace routes plus `/share`.
 - Permanent redirects map previously indexed `*.html` URLs (`/about.html`, `/privacy.html`, `/guides/*.html`) onto the clean routes.
 - `public/llms.txt` and `public/llms-full.txt` are curated agent briefs at those clean URLs. They describe the frontend as Next.js App Router on Vercel and the API client as `src/services/api.ts`. Public HTML links both files via metadata `alternates.types`.
@@ -706,3 +706,7 @@ The authentication path distinguishes invalid tokens from database/bootstrap fai
 Present FutureTracker as a well-bounded full-stack product, not as a finished hyperscale platform. The best answer is: **I built a secure modular monolith that solves a coherent user workflow today; I understand exactly which assumptions are safe at this stage, which ones are not, and how I would evolve each layer when traffic, data volume, and operational requirements justify it.**
 
 For implementation-only feature detail, use the focused guides in this repository. This document intentionally contains the architecture narrative, decision rationale, limitations, and interview answers so you can prepare from one place.
+
+### Production domain cutover (December 2026)
+
+The canonical public host is `https://futuretracker.app`. Before redirecting the former host, attach the new host to the same Vercel project and verify DNS/TLS. Migrate the **existing** Clerk production instance (do not recreate users) and configure the provider-issued DNS records and OAuth callbacks; update the frontend publishable key in Vercel and the extension, verifying the API still validates tokens with the expected public key. Update Render's exact `CORS_ORIGIN` allowlist to include both web origins temporarily plus the stable Chrome extension ID, and set `FRONTEND_URL=https://futuretracker.app` for generated links. Do not relax auth or expose private placement records. Confirm sign-in, dashboard, one synthetic extension save, share/invite links, notification permissions, and the public placement exports before enabling a host-scoped permanent redirect with paths and query strings preserved. Keep the former registration active if existing links must work. Validate canonical tags, sitemap, robots, social images and both machine-readable indexes; submit the new sitemap in Search Console after establishing the new property, and use its Change of Address flow when the old host is permanently redirected. The new host has separate browser-local storage and notification permission, so note the cutover date before comparing analytics.

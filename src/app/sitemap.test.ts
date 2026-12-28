@@ -6,16 +6,16 @@ describe('sitemap', () => {
     const urls = entries.map((entry) => entry.url);
 
     expect(urls).toEqual(expect.arrayContaining([
-      'https://futuretracker.online/',
-      'https://futuretracker.online/about',
-      'https://futuretracker.online/privacy',
-      'https://futuretracker.online/srm-ap-placements',
-      'https://futuretracker.online/srm-ap-placements/data.md',
-      'https://futuretracker.online/guides/internship-application-tracker',
-      'https://futuretracker.online/guides/hackathon-deadline-tracker',
-      'https://futuretracker.online/guides/job-tracker-vs-spreadsheet',
-      'https://futuretracker.online/llms.txt',
-      'https://futuretracker.online/llms-full.txt',
+      'https://futuretracker.app/',
+      'https://futuretracker.app/about',
+      'https://futuretracker.app/privacy',
+      'https://futuretracker.app/srm-ap-placements',
+      'https://futuretracker.app/srm-ap-placements/data.md',
+      'https://futuretracker.app/guides/internship-application-tracker',
+      'https://futuretracker.app/guides/hackathon-deadline-tracker',
+      'https://futuretracker.app/guides/job-tracker-vs-spreadsheet',
+      'https://futuretracker.app/llms.txt',
+      'https://futuretracker.app/llms-full.txt',
     ]));
 
     for (const url of urls) {

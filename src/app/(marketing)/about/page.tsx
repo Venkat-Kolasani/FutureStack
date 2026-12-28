@@ -50,7 +50,7 @@ export default function AboutPage() {
       <h2>A note on the name</h2>
       <p className="disclaimer">
         There is a separate sustainability company at futuretracker.com. This product is
-        <strong> FutureTracker</strong> at futuretracker.online, a student career tracker, and is not affiliated with that company.
+        <strong> FutureTracker</strong> at futuretracker.app, a student career tracker, and is not affiliated with that company.
       </p>
       <p>
         <Link className="cta" href="/">Get started free</Link>

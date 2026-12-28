@@ -24,7 +24,7 @@ export const GUIDES: Guide[] = [
     headline: 'Internship application tracker for students',
     datePublished: '2026-07-30',
     dateModified: '2026-07-31',
-    keywords: ['internship application tracker', 'student job tracker', 'interview rounds', 'FutureTracker.online'],
+    keywords: ['internship application tracker', 'student job tracker', 'interview rounds', 'FutureTracker.app'],
     eyebrow: 'Guide',
     lead:
       'FutureTracker is a free internship application tracker: log every role, move stages on a Kanban board, record interview rounds, and see what is coming next on your calendar.',
@@ -54,7 +54,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Suggested workflow',
         ordered: [
-          'Create a free account at futuretracker.online.',
+          'Create a free account at futuretracker.app.',
           'Add each internship as you apply (or save it from the extension).',
           'Log rounds as soon as recruiters schedule them.',
           'Use the dashboard and calendar before each week of recruiting.',
@@ -72,7 +72,7 @@ export const GUIDES: Guide[] = [
     headline: 'Hackathon deadline tracker',
     datePublished: '2026-07-30',
     dateModified: '2026-07-31',
-    keywords: ['hackathon deadline tracker', 'hackathon team tracker', 'submission checklist', 'FutureTracker.online'],
+    keywords: ['hackathon deadline tracker', 'hackathon team tracker', 'submission checklist', 'FutureTracker.app'],
     eyebrow: 'Guide',
     lead:
       'FutureTracker includes a hackathon workspace: keep the submission deadline visible, coordinate teammates, capture ideas, and close the checklist before the clock runs out.',
@@ -119,7 +119,7 @@ export const GUIDES: Guide[] = [
     headline: 'Job tracker vs spreadsheet',
     datePublished: '2026-07-30',
     dateModified: '2026-07-31',
-    keywords: ['job tracker vs spreadsheet', 'internship tracker', 'Notion alternative', 'FutureTracker.online'],
+    keywords: ['job tracker vs spreadsheet', 'internship tracker', 'Notion alternative', 'FutureTracker.app'],
     eyebrow: 'Guide',
     lead:
       'Spreadsheets work until interview season gets real. FutureTracker is a free, purpose-built job and internship tracker with stages, rounds, calendars, and reports already modeled.',

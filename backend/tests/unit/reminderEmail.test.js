@@ -130,7 +130,7 @@ describe('reminder email delivery', () => {
                 headers: expect.objectContaining({
                     Authorization: 'Bearer re_test_key',
                     'Idempotency-Key': `deadline-reminder/${job.id}`,
-                    'User-Agent': 'FutureStack/1.0 (+https://futuretracker.online)',
+                    'User-Agent': 'FutureStack/1.0 (+https://futuretracker.app)',
                 }),
             })
         );

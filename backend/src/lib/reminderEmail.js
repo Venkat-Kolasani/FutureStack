@@ -155,7 +155,7 @@ async function sendWithResend({ config, recipientEmail, job, fetchImpl = fetch }
             Authorization: `Bearer ${config.apiKey}`,
             'Content-Type': 'application/json',
             'Idempotency-Key': `deadline-reminder/${job.id}`,
-            'User-Agent': 'FutureStack/1.0 (+https://futuretracker.online)',
+            'User-Agent': 'FutureStack/1.0 (+https://futuretracker.app)',
         },
         body: JSON.stringify({
             from: config.from,

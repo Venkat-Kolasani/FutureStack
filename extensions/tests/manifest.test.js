@@ -13,6 +13,9 @@ describe('extension host permissions', () => {
     expect(manifest.host_permissions).toContain('https://futurestack-aeyn.onrender.com/*');
     expect(manifest.host_permissions).not.toContain('https://*.onrender.com/*');
     expect(manifest.host_permissions.join(' ')).not.toMatch(/localhost/);
+    expect(manifest.host_permissions).toContain('https://futuretracker.app/*');
+    expect(manifest.host_permissions).toContain('https://clerk.futuretracker.app/*');
+    expect(manifest.host_permissions.join(' ')).not.toMatch(/futuretracker\.online/);
   });
 
   test('development manifest holds local API and sync hosts', () => {
