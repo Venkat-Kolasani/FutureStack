@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [OG_IMAGE],
   },
-  icons: { icon: '/favicon.png', apple: '/favicon.png' },
+  icons: { icon: { url: '/favicon.png', sizes: '192x192', type: 'image/png' }, apple: { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' } },
   manifest: '/manifest.json',
   alternates: {
     types: { ...LLMS_ALTERNATE_TYPES },

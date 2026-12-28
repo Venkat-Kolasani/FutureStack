@@ -109,7 +109,7 @@ const organizationLd = {
   name: SITE_NAME,
   alternateName: 'FutureTracker.app',
   url: SITE_URL,
-  logo: OG_IMAGE,
+  logo: `${SITE_URL}/icon-512.png`,
   description:
     'Student career workspace at futuretracker.app. Not affiliated with the sustainability platform at futuretracker.com.',
 };
