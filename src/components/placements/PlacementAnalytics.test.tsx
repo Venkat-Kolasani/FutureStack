@@ -3,17 +3,17 @@ import PlacementAnalytics from './PlacementAnalytics';
 
 test('starts outside mass hiring and updates all breakdowns when TCS is included', () => {
   render(<PlacementAnalytics />);
-  expect(screen.getByRole('status')).toHaveTextContent('255 reported selections across 74 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('256 reported selections across 75 companies');
   const ranking = screen.getByRole('article', { name: 'Most reported selections' });
   expect(within(ranking).queryByText('TCS')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Including TCS' }));
-  expect(screen.getByRole('status')).toHaveTextContent('481 reported selections across 75 companies');
+  expect(screen.getByRole('status')).toHaveTextContent('482 reported selections across 76 companies');
   expect(screen.getByRole('status')).toHaveTextContent('HCL excluded');
   expect(within(ranking).getByText('TCS')).toBeInTheDocument();
   const bands = screen.getByRole('article', { name: 'Selections by package band' });
-  expect(within(bands).getByText('288')).toBeInTheDocument();
+  expect(within(bands).getByText('289')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Excluding mass hiring' }));
-  expect(within(bands).getByText('109')).toBeInTheDocument();
+  expect(within(bands).getByText('110')).toBeInTheDocument();
 });
 
 test('keeps internship, PPO and unique-student caveats beside the analysis', () => {
@@ -29,5 +29,5 @@ test('shows student overlap counts without names', () => {
   const overlap = screen.getByRole('article', { name: 'Students with more than one offer' });
   expect(within(overlap).getByText('Students selected by 2 or more companies (HCL excluded)').nextSibling).toHaveTextContent('63');
   expect(within(overlap).getByText('Students in TCS and at least one other company').nextSibling).toHaveTextContent('49');
-  expect(within(overlap).getByText('Students on the provisional HCL list with at least one other offer').nextSibling).toHaveTextContent('25');
+  expect(within(overlap).getByText('Students on the provisional HCL list with at least one other offer').nextSibling).toHaveTextContent('26');
 });

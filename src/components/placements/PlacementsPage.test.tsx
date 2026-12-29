@@ -4,12 +4,12 @@ import PlacementsPage from '@/app/(marketing)/srm-ap-placements/page';
 test('shows selection totals with and without mass hiring, excluding provisional HCL', () => {
   render(<PlacementsPage />);
   const snapshot = screen.getByRole('region', { name: 'Snapshot at a glance' });
-  expect(within(snapshot).getByText(/^481/)).toBeInTheDocument();
+  expect(within(snapshot).getByText(/^482/)).toBeInTheDocument();
   expect(within(snapshot).getByText(/Excludes HCL/)).toBeInTheDocument();
   const breakdown = screen.getByRole('region', { name: 'With and without mass hiring' });
-  expect(within(breakdown).getByText('255', { selector: 'dd' })).toBeInTheDocument();
+  expect(within(breakdown).getByText('256', { selector: 'dd' })).toBeInTheDocument();
   expect(within(breakdown).getByText('226', { selector: 'dd' })).toBeInTheDocument();
-  expect(within(breakdown).getByText('481', { selector: 'dd' })).toBeInTheDocument();
+  expect(within(breakdown).getByText('482', { selector: 'dd' })).toBeInTheDocument();
   const hcl = screen.getByRole('complementary', { name: 'HCL Technologies provisional count' });
   expect(within(hcl).getByText(/^241/)).toBeInTheDocument();
   expect(within(hcl).getByText('NOT FINAL · EXCLUDED FROM TOTALS')).toBeInTheDocument();
@@ -42,10 +42,10 @@ test('shows the approximate number of students sitting for placements without de
 test('lists offers by tier, with mass hiring separate, adding up to the counted total', () => {
   render(<PlacementsPage />);
   const tiers = screen.getByRole('list', { name: 'Offers by tier' });
-  const expected = [['Marquee', '17'], ['Super Dream', '75'], ['Dream', '109'], ['Regular / other', '31'], ['Annual CTC undisclosed', '23'], ['Mass hiring', '226']];
+  const expected = [['Marquee', '17'], ['Super Dream', '75'], ['Dream', '110'], ['Regular / other', '31'], ['Annual CTC undisclosed', '23'], ['Mass hiring', '226']];
   const items = within(tiers).getAllByRole('listitem');
   expect(items.map((item) => [item.querySelector('span')!.textContent, item.querySelector('strong')!.textContent])).toEqual(expected);
-  expect(expected.reduce((sum, [, count]) => sum + Number(count), 0)).toBe(481);
+  expect(expected.reduce((sum, [, count]) => sum + Number(count), 0)).toBe(482);
 });
 
 
