@@ -17,7 +17,7 @@ export type PlacementCompany = {
 
 export const PLACEMENT_PATH = '/srm-ap-placements';
 export const SNAPSHOT_PUBLISHED = '2026-12-09';
-export const DATA_CHECKED = '2026-12-28';
+export const DATA_CHECKED = '2026-12-29';
 export const APPROX_STUDENTS_IN_PLACEMENTS = 1200;
 export const COMMUNITY_URL = 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H';
 
@@ -97,6 +97,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'Zerocode HR', group: 'Other companies', offers: [annual('9 LPA · ₹20,000–32,000/month stipend', 1, 9)] },
   { name: 'Evobi Automations', group: 'Other companies', offers: [annual('6 LPA · ₹25,000/month stipend', 1, 6)] },
   { name: 'GarudaEdge Technologies', group: 'Other companies', offers: [annual('6–12 LPA · ₹20,000–30,000/month stipend', 5, 6, 12)] },
+  { name: 'Exactspace', website: 'https://exactspace.co/', group: 'Other companies', offers: [annual('7.05 LPA · ₹18,000 stipend (period not stated)', 1, 7.05)] },
   { name: 'Nyalazone Solutions', group: 'Other companies', offers: [annual('6 LPA · ₹20,000/month stipend', 1, 6)] },
   { name: 'Fidelity International', website: 'https://www.fidelityinternational.com/', group: 'CTC undisclosed', offers: [undisclosed('₹35,000/month stipend · CTC to be informed', 2)] },
   { name: "Moody’s", website: 'https://www.moodys.com/', group: 'CTC undisclosed', offers: [undisclosed('Summer internship · ₹33,000/month stipend · CTC to be informed', 2, 'internship')] },
@@ -116,7 +117,7 @@ export const highestCtc = (company: PlacementCompany) => Math.max(0, ...company.
 export const PLACEMENT_OVERLAP = {
   multipleCompanies: 63,
   tcsAndOther: 49,
-  hclAndOther: 25,
+  hclAndOther: 26,
 };
 
 export const PLACEMENT_SUMMARY = {

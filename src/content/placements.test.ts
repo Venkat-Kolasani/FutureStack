@@ -2,12 +2,12 @@ import { PLACEMENT_COMPANIES, PLACEMENT_SUMMARY, countedSelections, highestCtc, 
 
 describe('SRM AP placement results checked against result announcements', () => {
   it('preserves company coverage and reported selection totals without inventing unique students', () => {
-    expect(PLACEMENT_SUMMARY).toEqual({ companies: 76, selections: 481, selectionsExcludingMassHiring: 255, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
-    expect(new Set(PLACEMENT_COMPANIES.map((company) => company.name)).size).toBe(76);
+    expect(PLACEMENT_SUMMARY).toEqual({ companies: 77, selections: 482, selectionsExcludingMassHiring: 256, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
+    expect(new Set(PLACEMENT_COMPANIES.map((company) => company.name)).size).toBe(77);
     const totals = Object.fromEntries(['Higher packages', 'Other companies', 'CTC undisclosed', 'Mass recruitment'].map((group) => [
       group, PLACEMENT_COMPANIES.filter((company) => company.group === group).reduce((sum, company) => sum + countedSelections(company), 0),
     ]));
-    expect(totals).toEqual({ 'Higher packages': 149, 'Other companies': 95, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
+    expect(totals).toEqual({ 'Higher packages': 149, 'Other companies': 96, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
   });
 
   it('keeps both IBM drives under the existing company with distinct packages', () => {
@@ -31,6 +31,13 @@ describe('SRM AP placement results checked against result announcements', () => 
     expect(seagate).toHaveLength(1);
     expect(seagate[0].offers).toContainEqual({ label: '10–12 LPA', count: 1, minLpa: 10, maxLpa: 12 });
     expect(countedSelections(seagate[0])).toBe(3);
+  });
+
+  it('counts Exactspace with the announced stipend amount and no invented period', () => {
+    const exactspace = PLACEMENT_COMPANIES.filter((company) => company.name === 'Exactspace');
+    expect(exactspace).toHaveLength(1);
+    expect(exactspace[0].offers).toEqual([{ label: '7.05 LPA · ₹18,000 stipend (period not stated)', count: 1, minLpa: 7.05, maxLpa: 7.05 }]);
+    expect(countedSelections(exactspace[0])).toBe(1);
   });
 
   it('keeps HCL visible as provisional without adding it to any selection total', () => {
