@@ -44,9 +44,11 @@ describe('dateHelpers', () => {
             expect(formatDate('2026-06-08')).toBe('Jun 8, 2026');
         });
 
-        it('returns empty string for falsy input', () => {
+        it('returns empty string for falsy or invalid calendar dates', () => {
             expect(formatDate(null)).toBe('');
             expect(formatDate('')).toBe('');
+            expect(formatDate('2026-02-31')).toBe('');
+            expect(formatDate('2026-13-01')).toBe('');
         });
     });
 
@@ -58,6 +60,9 @@ describe('dateHelpers', () => {
 
         it('returns an empty string for invalid values', () => {
             expect(formatTime('25:00')).toBe('');
+            expect(formatTime('09:')).toBe('');
+            expect(formatTime(':30')).toBe('');
+            expect(formatTime('09:00:60')).toBe('');
             expect(formatTime(null)).toBe('');
         });
     });
