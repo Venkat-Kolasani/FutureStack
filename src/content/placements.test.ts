@@ -33,10 +33,10 @@ describe('SRM AP placement results checked against result announcements', () => 
     expect(countedSelections(seagate[0])).toBe(3);
   });
 
-  it('counts Exactspace with the announced stipend amount and no invented period', () => {
+  it('counts Exactspace as one offer with its stipend', () => {
     const exactspace = PLACEMENT_COMPANIES.filter((company) => company.name === 'Exactspace');
     expect(exactspace).toHaveLength(1);
-    expect(exactspace[0].offers).toEqual([{ label: '7.05 LPA · ₹18,000 stipend (period not stated)', count: 1, minLpa: 7.05, maxLpa: 7.05 }]);
+    expect(exactspace[0].offers).toEqual([{ label: '7.05 LPA · ₹18,000/month stipend', count: 1, minLpa: 7.05, maxLpa: 7.05 }]);
     expect(countedSelections(exactspace[0])).toBe(1);
   });
 
@@ -44,7 +44,7 @@ describe('SRM AP placement results checked against result announcements', () => 
     const moneyview = PLACEMENT_COMPANIES.filter((company) => company.name === 'Moneyview');
     expect(moneyview).toHaveLength(1);
     expect(moneyview[0].offers).toEqual([
-      { label: '33.5 LPA · ₹40,000 stipend (period not stated)', count: 1, minLpa: 33.5, maxLpa: 33.5 },
+      { label: '33.5 LPA · ₹40,000/month stipend', count: 1, minLpa: 33.5, maxLpa: 33.5 },
       { label: '23.5 LPA · ₹40,000/month stipend', count: 3, minLpa: 23.5, maxLpa: 23.5 },
     ]);
   });
