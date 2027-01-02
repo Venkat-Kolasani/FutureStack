@@ -52,7 +52,7 @@
 }
 .marketing-root .cta {
   display: inline-block; margin-top: 0.5rem; padding: 0.85rem 1.25rem; border-radius: 0.75rem;
-  background: var(--fg); color: var(--bg); font-weight: 650; text-decoration: none;
+  background: var(--fg); color: var(--bg); font-weight: 700; text-decoration: none;
 }
 .marketing-root .cta:hover { color: var(--bg); opacity: 0.9; }
 .marketing-root .foot {

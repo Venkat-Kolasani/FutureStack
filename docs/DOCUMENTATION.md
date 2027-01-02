@@ -118,7 +118,7 @@ The exact environment contract lives in `.env.example`, `backend/.env.example`, 
 
 ### Application composition
 
-`src/app/layout.tsx` is the composition root. It is a server component that exports default Metadata API tags (`metadataBase` is `https://futuretracker.app`), loads Inter through `next/font/google`, injects the theme FOUC-prevention script, and wraps the tree in Clerk when a real publishable key is present.
+`src/app/layout.tsx` is the composition root. It is a server component that exports default Metadata API tags (`metadataBase` is `https://futuretracker.app`), loads Inter through `next/font/local` from `src/app/fonts/` (the marketing layout loads Fraunces and IBM Plex Sans the same way, so builds do not download fonts), injects the theme FOUC-prevention script, and wraps the tree in Clerk when a real publishable key is present.
 
 Client-only shell behavior lives in `src/app/providers.tsx`: `ThemeProvider`, `ErrorBoundary`, toast container, PostHog pageviews via `usePathname()`, and Clerk token/reminder side effects. `src/middleware.ts` uses `clerkMiddleware` to protect authenticated routes and leave `/`, `/about`, `/privacy`, `/guides/*`, and `/share/*` public.
 
