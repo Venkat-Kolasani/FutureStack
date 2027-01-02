@@ -17,7 +17,7 @@ export type PlacementCompany = {
 
 export const PLACEMENT_PATH = '/srm-ap-placements';
 export const SNAPSHOT_PUBLISHED = '2026-12-09';
-export const DATA_CHECKED = '2026-12-29';
+export const DATA_CHECKED = '2026-12-31';
 export const APPROX_STUDENTS_IN_PLACEMENTS = 1200;
 export const COMMUNITY_URL = 'https://www.reddit.com/r/SRMUAP/s/E5J7ofHW9H';
 
@@ -35,7 +35,7 @@ export const PLACEMENT_COMPANIES: PlacementCompany[] = [
   { name: 'PayPal', website: 'https://www.paypal.com/', group: 'Higher packages', offers: [annual('44 LPA · PPO after summer internship (₹1,00,000/month stipend)', 1, 44)], note: 'PPO after a summer internship.' },
   { name: 'Visa', website: 'https://www.visa.com/', group: 'Higher packages', offers: [annual('35.58 LPA · ₹90,000/month stipend', 1, 35.58)], note: 'Off-campus opportunity: announced by the placement cell, but not offered through the placement portal.' },
   { name: 'Autodesk', website: 'https://www.autodesk.com/', group: 'Higher packages', offers: [annual('40 LPA · ₹65,000/month stipend', 2, 40), undisclosed('₹55,000/month stipend · CTC to be informed', 2)] },
-  { name: 'Moneyview', website: 'https://moneyview.in/', group: 'Higher packages', offers: [annual('23.5 LPA · ₹40,000/month stipend', 3, 23.5)] },
+  { name: 'Moneyview', website: 'https://moneyview.in/', group: 'Higher packages', offers: [annual('33.5 LPA · ₹40,000 stipend (period not stated)', 1, 33.5), annual('23.5 LPA · ₹40,000/month stipend', 3, 23.5)] },
   { name: 'Atlan', website: 'https://atlan.com/', group: 'Higher packages', offers: [annual('21 LPA · ₹50,000/month stipend', 1, 21)], note: 'Off-campus opportunity: announced by the placement cell, but not offered through the placement portal.' },
   { name: 'TechLadder.ai', group: 'Higher packages', offers: [annual('20 LPA · ₹60,000/month stipend', 1, 20)], note: 'Off-campus opportunity: announced by the placement cell, but not offered through the placement portal.' },
   { name: 'Scaler', website: 'https://www.scaler.com/', group: 'Higher packages', offers: [annual('15–20 LPA · ₹60,000/month stipend', 1, 15, 20)] },
@@ -115,8 +115,8 @@ export const countedSelections = (company: PlacementCompany) => company.provisio
 export const highestCtc = (company: PlacementCompany) => Math.max(0, ...company.offers.map((offer) => offer.maxLpa ?? 0));
 // Students named in more than one company's results, counted from the private result lists; names are not published.
 export const PLACEMENT_OVERLAP = {
-  multipleCompanies: 63,
-  tcsAndOther: 49,
+  multipleCompanies: 64,
+  tcsAndOther: 50,
   hclAndOther: 26,
 };
 

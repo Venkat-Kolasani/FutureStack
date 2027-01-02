@@ -2,12 +2,12 @@ import { PLACEMENT_COMPANIES, PLACEMENT_SUMMARY, countedSelections, highestCtc, 
 
 describe('SRM AP placement results checked against result announcements', () => {
   it('preserves company coverage and reported selection totals without inventing unique students', () => {
-    expect(PLACEMENT_SUMMARY).toEqual({ companies: 77, selections: 482, selectionsExcludingMassHiring: 256, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
+    expect(PLACEMENT_SUMMARY).toEqual({ companies: 77, selections: 483, selectionsExcludingMassHiring: 257, massHiringSelections: 226, provisionalSelections: 241, highestLpa: 48 });
     expect(new Set(PLACEMENT_COMPANIES.map((company) => company.name)).size).toBe(77);
     const totals = Object.fromEntries(['Higher packages', 'Other companies', 'CTC undisclosed', 'Mass recruitment'].map((group) => [
       group, PLACEMENT_COMPANIES.filter((company) => company.group === group).reduce((sum, company) => sum + countedSelections(company), 0),
     ]));
-    expect(totals).toEqual({ 'Higher packages': 149, 'Other companies': 96, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
+    expect(totals).toEqual({ 'Higher packages': 150, 'Other companies': 96, 'CTC undisclosed': 11, 'Mass recruitment': 226 });
   });
 
   it('keeps both IBM drives under the existing company with distinct packages', () => {
@@ -38,6 +38,15 @@ describe('SRM AP placement results checked against result announcements', () => 
     expect(exactspace).toHaveLength(1);
     expect(exactspace[0].offers).toEqual([{ label: '7.05 LPA · ₹18,000 stipend (period not stated)', count: 1, minLpa: 7.05, maxLpa: 7.05 }]);
     expect(countedSelections(exactspace[0])).toBe(1);
+  });
+
+  it('keeps both Moneyview packages under the existing company', () => {
+    const moneyview = PLACEMENT_COMPANIES.filter((company) => company.name === 'Moneyview');
+    expect(moneyview).toHaveLength(1);
+    expect(moneyview[0].offers).toEqual([
+      { label: '33.5 LPA · ₹40,000 stipend (period not stated)', count: 1, minLpa: 33.5, maxLpa: 33.5 },
+      { label: '23.5 LPA · ₹40,000/month stipend', count: 3, minLpa: 23.5, maxLpa: 23.5 },
+    ]);
   });
 
   it('keeps HCL visible as provisional without adding it to any selection total', () => {
