@@ -223,10 +223,13 @@ describe('enrichWithGithub', () => {
     });
 
     it('returns null gracefully when GitHub API is unreachable', async () => {
-        // profiles has github but fetch will fail (no network in test env)
-        const result = await enrichWithGithub(SAMPLE_STRUCTURED_RESUME);
-        // In test environment without network, should not throw
-        expect(result === null || typeof result === 'object').toBe(true);
+        const fetchSpy = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('network unreachable'));
+        try {
+            await expect(enrichWithGithub(SAMPLE_STRUCTURED_RESUME)).resolves.toBeNull();
+            expect(fetchSpy).toHaveBeenCalled();
+        } finally {
+            fetchSpy.mockRestore();
+        }
     });
 });
 
